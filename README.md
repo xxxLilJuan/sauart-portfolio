@@ -1,12 +1,14 @@
 # SauArt portfolio
 
-Artūro Saulio portfolio svetainė. Visi failai veikia be priklausomybių ir papildomo kompiliavimo.
+Artūro Saulio portfolio svetainė. Svetainė naudoja HTML, CSS ir „JavaScript“. Kompiliavimo žingsnio nėra. 3D peržiūros biblioteka „model-viewer“ 4.1.0 su licencija saugoma aplanke `vendor/model-viewer/`.
 
 ## Atidarymas per GitHub Desktop
 
 1. Išskleisk ZIP į aplanką, kurį naudosiesi redaguodamas svetainę.
 2. GitHub Desktop pasirink **File → Add Local Repository** ir nurodyk išskleistą aplanką `sauart-portfolio`.
-3. Vietinei peržiūrai atidaryk `index.html` naršyklėje.
+3. Vietinei peržiūrai saugyklos šaknyje paleisk `node preview.mjs` ir naršyklėje atidaryk [127.0.0.1:8000](http://127.0.0.1:8000/). Serveriui reikia „Node.js“. Jį sustabdyti gali klavišais **Ctrl+C**.
+
+Serveris palaiko vaizdo failų užklausas dalimis, todėl naršyklė gali persukti filmus.
 
 ## Paskelbimas
 
@@ -18,9 +20,9 @@ Artūro Saulio portfolio svetainė. Visi failai veikia be priklausomybių ir pap
 
 ## Atnaujinimas
 
-- `index.html` — tekstai, projektų kortelės ir nuorodos. Naują kortelę gali įdėti nukopijavęs esamą `article.project`. Filtrui naudok `data-category="3d"` arba `data-category="video"`.
-- `style.css` — spalvos, išdėstymas ir mobilioji versija.
-- `script.js` — projektų filtravimas.
-- `favicon.svg` — naršyklės skirtuko piktograma.
+- `data/projects.json` — projektų pavadinimai, vaidmenys, kategorijos, medijos keliai ir papildomi pavyzdžiai.
+- `assets/projects/` — projektų viršeliai, klipai, modeliai ir „Emotions Lighting“ spalvų seka.
+- `index.html`, `project.html` — pagrindinis puslapis ir projekto puslapio šablonas. Tiesioginės nuorodos naudoja `project.html?id=projekto-id`.
+- `style.css`, `script.js`, `media.js` — išdėstymas, projektų išvedimas ir medijos valdikliai.
 
 Išsaugojęs pakeitimus, per GitHub Desktop paspausk **Commit to main → Push origin**. GitHub Pages paskelbs naują versiją.

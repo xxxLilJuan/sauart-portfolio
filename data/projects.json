@@ -1,0 +1,148 @@
+[
+  {
+    "id": "emotions-lighting",
+    "title": "Emotions Lighting",
+    "category": "3D",
+    "role": "Lighting study",
+    "palette": "./assets/projects/emotions-lighting/colors.json",
+    "cover": "./assets/projects/emotions-lighting/cover.webp",
+    "film": "./assets/projects/emotions-lighting/film.mp4",
+    "preview": "./assets/projects/emotions-lighting/preview.mp4",
+    "previewHasSound": true,
+    "previewOffset": 48,
+    "coverTime": 52
+  },
+  {
+    "id": "minions-scene",
+    "title": "Minions Scene Recreation",
+    "category": "3D",
+    "role": "Character animation",
+    "cover": "./assets/projects/minions-scene/cover.webp",
+    "film": "./assets/projects/minions-scene/film.mp4",
+    "preview": "./assets/projects/minions-scene/preview.mp4",
+    "extras": [
+      {
+        "title": "Kevin Render",
+        "src": "./assets/projects/minions-scene/kevin-render.mp4"
+      }
+    ],
+    "previewHasSound": true
+  },
+  {
+    "id": "medieval-knight",
+    "title": "Medieval Knight",
+    "category": "3D",
+    "role": "Character model",
+    "cover": "./assets/projects/medieval-knight/cover.webp",
+    "model": "./assets/projects/medieval-knight/model.glb",
+    "previewHasSound": false
+  },
+  {
+    "id": "nature-edit-01",
+    "title": "Nature Edit I",
+    "category": "Video Editing",
+    "role": "Filming & editing",
+    "cover": "./assets/projects/nature-edit-01/cover.webp",
+    "film": "./assets/projects/nature-edit-01/film.mp4",
+    "preview": "./assets/projects/nature-edit-01/preview.mp4",
+    "previewHasSound": true
+  },
+  {
+    "id": "nature-edit-02",
+    "title": "Nature Edit II",
+    "category": "Video Editing",
+    "role": "Filming & editing",
+    "cover": "./assets/projects/nature-edit-02/cover.webp",
+    "film": "./assets/projects/nature-edit-02/film.mp4",
+    "preview": "./assets/projects/nature-edit-02/preview.mp4",
+    "previewHasSound": true
+  },
+  {
+    "id": "savorsphere-arena",
+    "title": "SavorSphere · Arena",
+    "category": "3D",
+    "role": "Game environment",
+    "cover": "./assets/projects/savorsphere-arena/cover.webp",
+    "model": "./assets/projects/savorsphere-arena/model.glb",
+    "previewHasSound": false
+  },
+  {
+    "id": "savorsphere-food",
+    "title": "SavorSphere · Food Collection",
+    "category": "3D",
+    "role": "Game assets",
+    "cover": "./assets/projects/savorsphere-food/cover.webp",
+    "model": "./assets/projects/savorsphere-food/model.glb",
+    "previewHasSound": false
+  },
+  {
+    "id": "medieval-sword",
+    "title": "Medieval Sword",
+    "category": "3D",
+    "role": "Prop model",
+    "cover": "./assets/projects/medieval-sword/cover.webp",
+    "model": "./assets/projects/medieval-sword/model.glb",
+    "previewHasSound": false
+  },
+  {
+    "id": "livestream-graphics",
+    "title": "Livestream Graphics",
+    "category": "Live Production",
+    "role": "Motion graphics",
+    "cover": "./assets/projects/livestream-graphics/cover.webp",
+    "preview": "./assets/projects/livestream-graphics/preview.mp4",
+    "extras": [
+      {
+        "title": "Ending Soon",
+        "src": "./assets/projects/livestream-graphics/ending-soon.mp4"
+      },
+      {
+        "title": "Name Card Nothing",
+        "src": "./assets/projects/livestream-graphics/name-card-nothing.mp4"
+      },
+      {
+        "title": "Name Card",
+        "src": "./assets/projects/livestream-graphics/name-card.mp4"
+      },
+      {
+        "title": "Pip 1",
+        "src": "./assets/projects/livestream-graphics/pip-1.mp4"
+      },
+      {
+        "title": "Pip 2",
+        "src": "./assets/projects/livestream-graphics/pip-2.mp4"
+      },
+      {
+        "title": "Pip Camera",
+        "src": "./assets/projects/livestream-graphics/pip-camera.webp"
+      },
+      {
+        "title": "Starting Soon",
+        "src": "./assets/projects/livestream-graphics/starting-soon.mp4"
+      },
+      {
+        "title": "Stinger",
+        "src": "./assets/projects/livestream-graphics/stinger.mp4"
+      },
+      {
+        "title": "Subcount",
+        "src": "./assets/projects/livestream-graphics/subcount.mp4"
+      },
+      {
+        "title": "Titlecard",
+        "src": "./assets/projects/livestream-graphics/titlecard.mp4"
+      }
+    ],
+    "previewHasSound": false
+  },
+  {
+    "id": "showreel",
+    "title": "ArtSau Showreel",
+    "category": "Showreel",
+    "role": "Portfolio reel",
+    "cover": "./assets/projects/showreel/cover.webp",
+    "film": "./assets/projects/showreel/film.mp4",
+    "preview": "./assets/projects/showreel/preview.mp4",
+    "previewHasSound": true
+  }
+]

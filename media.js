@@ -1,0 +1,357 @@
+export const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+export const finePointer = matchMedia("(hover: hover) and (pointer: fine)");
+
+export function element(tag, className, text) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text) node.textContent = text;
+  return node;
+}
+
+export function coverImage(project, alt = "") {
+  const image = element("img", "cover");
+  image.src = project.cover;
+  image.alt = alt;
+  return image;
+}
+
+export async function fetchJson(url) {
+  const response = await fetch(url);
+  if (!response.ok) throw new Error(`Could not load ${url}`);
+  return response.json();
+}
+
+// Every player uses the same slot. A preview releases it as soon as its cover returns.
+let activePlayer;
+
+export function stopPlayback() {
+  const previous = activePlayer;
+  activePlayer = undefined;
+  previous?.stop();
+}
+
+function claimPlayback(player) {
+  if (activePlayer === player) return;
+  stopPlayback();
+  activePlayer = player;
+}
+
+function releasePlayback(player) {
+  if (activePlayer === player) activePlayer = undefined;
+}
+
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) stopPlayback();
+});
+window.addEventListener("pagehide", stopPlayback);
+
+export function nativeVideo(src, title, poster) {
+  const video = element("video");
+  video.src = src;
+  video.ariaLabel = title;
+  video.controls = true;
+  video.playsInline = true;
+  video.preload = "metadata";
+  if (poster) video.poster = poster;
+
+  const player = { stop: () => video.pause() };
+  video.addEventListener("play", () => {
+    if (document.hidden || !video.isConnected) video.pause();
+    else claimPlayback(player);
+  });
+  for (const event of ["pause", "ended", "error"]) {
+    video.addEventListener(event, () => {
+      if (video.paused || video.ended || video.error) releasePlayback(player);
+    });
+  }
+  return video;
+}
+
+export function playFilm(video) {
+  stopPlayback();
+  if (!document.hidden) video.play().catch(() => {});
+}
+
+const paletteCache = new Map();
+
+function getPalette(url) {
+  if (!paletteCache.has(url)) {
+    const samples = fetchJson(url).then(({ samples }) => samples
+      .filter(({ t, color }) => Number.isFinite(t) && /^#[\da-f]{6}$/i.test(color))
+      .map(({ t, color }) => ({
+        t,
+        rgb: color.slice(1).match(/../g).map(channel => parseInt(channel, 16))
+      }))
+      .sort((a, b) => a.t - b.t))
+      .catch(() => []);
+    paletteCache.set(url, samples);
+  }
+  return paletteCache.get(url);
+}
+
+function interpolate(samples, time) {
+  let left = 0;
+  let right = samples.length - 1;
+  while (right - left > 1) {
+    const middle = Math.floor((left + right) / 2);
+    if (samples[middle].t <= time) left = middle;
+    else right = middle;
+  }
+  const a = samples[left];
+  const b = samples[right];
+  const mix = b.t === a.t ? 0 : Math.min(1, Math.max(0, (time - a.t) / (b.t - a.t)));
+  return a.rgb.map((value, index) => Math.round(value + (b.rgb[index] - value) * mix)).join(" ");
+}
+
+export function filmPalette(surface, project, preference = false) {
+  if (!project.palette) return () => () => {};
+  surface.classList.add("palette-surface");
+  if (preference) {
+    const setting = element("label", "static-setting");
+    const checkbox = element("input", "static-light");
+    checkbox.type = "checkbox";
+    checkbox.checked = reducedMotion.matches;
+    setting.append(checkbox, "Static background");
+    surface.append(setting);
+  }
+
+  let samples = [];
+  let readTime = () => project.coverTime ?? 0;
+  function paint() {
+    if (samples.length) surface.style.setProperty("--frame-color", interpolate(samples, readTime()));
+  }
+  getPalette(project.palette).then(result => {
+    samples = result;
+    paint();
+  });
+
+  return (video, offset = 0) => {
+    readTime = () => video.currentTime + offset;
+    const events = ["timeupdate", "seeked", "loadedmetadata", "pause", "ended"];
+    let frame;
+    function frameUpdate() {
+      paint();
+      frame = video.requestVideoFrameCallback(frameUpdate);
+    }
+    for (const event of events) video.addEventListener(event, paint);
+    if (video.requestVideoFrameCallback) frame = video.requestVideoFrameCallback(frameUpdate);
+    paint();
+    return () => {
+      for (const event of events) video.removeEventListener(event, paint);
+      if (frame !== undefined) video.cancelVideoFrameCallback(frame);
+      readTime = () => project.coverTime ?? 0;
+      paint();
+    };
+  };
+}
+
+const audioKey = "artsau-preview-audio";
+const audio = { volume: 0.4, muted: false };
+try {
+  const saved = JSON.parse(sessionStorage.getItem(audioKey));
+  if (saved && Number.isFinite(saved.volume)) audio.volume = Math.min(1, Math.max(0, saved.volume));
+  if (typeof saved?.muted === "boolean") audio.muted = saved.muted;
+} catch {
+  // A restricted browser can still keep the preference for this page.
+}
+
+function saveAudio() {
+  try {
+    sessionStorage.setItem(audioKey, JSON.stringify(audio));
+  } catch {
+    // The preference remains in memory.
+  }
+}
+
+export function previewController(project, frame, controls, attachPalette) {
+  const toggle = element("button", "media-button", "Play preview");
+  const sound = element("button", "media-button");
+  const volumeControl = element("label", "volume-control");
+  const volume = element("input");
+  toggle.type = sound.type = "button";
+  volume.type = "range";
+  volume.min = "0";
+  volume.max = "1";
+  volume.step = "0.05";
+  volume.ariaLabel = "Preview volume";
+  volumeControl.append(volume);
+  controls.append(toggle, sound, volumeControl);
+
+  let session;
+  function renderControls() {
+    toggle.textContent = session ? "Stop preview" : "Play preview";
+    sound.hidden = volumeControl.hidden = !session?.playing || !project.previewHasSound;
+    if (session) sound.textContent = session.video.muted ? "Enable sound" : "Mute sound";
+    volume.value = audio.volume;
+  }
+  renderControls();
+
+  function start() {
+    if (session || document.hidden) return;
+    const video = element("video");
+    video.src = project.preview;
+    video.loop = video.playsInline = true;
+    video.volume = audio.volume;
+    video.muted = !project.previewHasSound || audio.muted;
+    video.hidden = true;
+    video.setAttribute("aria-hidden", "true");
+    frame.prepend(video);
+
+    const player = {
+      video,
+      playing: false,
+      attempt: 0,
+      detachPalette: null,
+      stop() {
+        if (session !== player) return;
+        session = undefined;
+        releasePlayback(player);
+        video.pause();
+        video.remove();
+        player.detachPalette?.();
+        frame.classList.remove("preview-active");
+        renderControls();
+      }
+    };
+    session = player;
+    frame.classList.add("preview-active");
+    claimPlayback(player);
+    renderControls();
+    video.addEventListener("error", player.stop);
+    attemptPlay(player, true);
+  }
+
+  async function attemptPlay(player, retryMuted) {
+    const attempt = ++player.attempt;
+    const { video } = player;
+    const isCurrent = () => session === player && player.attempt === attempt;
+    try {
+      await video.play();
+      if (!isCurrent()) return;
+      if (document.hidden) {
+        player.stop();
+        return;
+      }
+      video.hidden = false;
+      player.playing = true;
+      player.detachPalette ??= attachPalette(video, project.previewOffset ?? 0);
+      renderControls();
+    } catch (error) {
+      if (!isCurrent()) return;
+      if (retryMuted && error.name === "NotAllowedError" && !video.muted) {
+        video.muted = true;
+        attemptPlay(player, false);
+      } else {
+        player.stop();
+      }
+    }
+  }
+
+  toggle.addEventListener("click", () => {
+    if (session) session.stop();
+    else start();
+  });
+  sound.addEventListener("click", () => {
+    if (!session) return;
+    const { video } = session;
+    audio.muted = !video.muted;
+    video.muted = audio.muted;
+    video.volume = audio.volume;
+    saveAudio();
+    renderControls();
+    if (!audio.muted) attemptPlay(session, false);
+  });
+  volume.addEventListener("input", () => {
+    if (!session) return;
+    audio.volume = Number(volume.value);
+    session.video.volume = audio.volume;
+    saveAudio();
+  });
+  return { start, stop: () => session?.stop() };
+}
+
+let viewerLibrary;
+let webGLAvailable = false;
+
+function supportsWebGL() {
+  if (!webGLAvailable) {
+    const context = document.createElement("canvas").getContext("webgl2");
+    webGLAvailable = Boolean(context);
+    context?.getExtension("WEBGL_lose_context")?.loseContext();
+  }
+  return webGLAvailable;
+}
+
+export function modelController(project, frame, controls, status, onActivate) {
+  const slot = element("div", "model-slot");
+  const toggle = element("button", "media-button", "Explore 3D");
+  toggle.type = "button";
+  frame.querySelector(".cover").after(slot);
+  controls.append(toggle);
+  let viewer;
+
+  function reset() {
+    viewer?.remove();
+    viewer = undefined;
+    slot.classList.remove("is-ready");
+    frame.classList.remove("model-active");
+    toggle.textContent = "Explore 3D";
+  }
+
+  async function activate() {
+    if (viewer) return;
+    onActivate?.();
+    status.hidden = true;
+    const model = element("model-viewer");
+    viewer = model;
+    frame.classList.add("model-active");
+    toggle.textContent = "Cancel 3D";
+
+    function unavailable() {
+      if (model !== viewer) return;
+      reset();
+      status.textContent = "Interactive 3D is unavailable. Showing the project cover.";
+      status.hidden = false;
+    }
+
+    try {
+      if (!supportsWebGL()) {
+        unavailable();
+        return;
+      }
+      viewerLibrary ??= import("./vendor/model-viewer/dist/model-viewer.min.js");
+      await viewerLibrary;
+      if (model !== viewer) return;
+      model.setAttribute("alt", `Interactive model of ${project.title}`);
+      model.setAttribute("camera-controls", "");
+      model.setAttribute("touch-action", "pan-y");
+      model.setAttribute("interaction-prompt", "none");
+      model.setAttribute("loading", "eager");
+      model.setAttribute("tone-mapping", "neutral");
+      model.setAttribute("shadow-intensity", "0.6");
+      model.addEventListener("load", () => {
+        if (model !== viewer) return;
+        slot.classList.add("is-ready");
+        status.textContent = "Drag to rotate. Scroll or pinch to zoom.";
+        status.hidden = false;
+        toggle.textContent = "Show cover";
+      });
+      model.addEventListener("error", unavailable);
+      model.setAttribute("src", project.model);
+      slot.append(model);
+    } catch {
+      unavailable();
+    }
+  }
+
+  function showCover() {
+    reset();
+    status.hidden = true;
+  }
+
+  toggle.addEventListener("click", () => {
+    if (viewer) showCover();
+    else activate();
+  });
+  return { activate, showCover };
+}

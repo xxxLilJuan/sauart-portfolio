@@ -3,112 +3,73 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Artūras Saulis's portfolio in 3D modelling, lighting, video editing and live production.">
-  <meta name="theme-color" content="#151917">
-  <title>SauArt — Artūras Saulis</title>
-  <link rel="icon" href="favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="style.css">
-  <script src="script.js" defer></script>
+  <meta name="description" content="Artūras Saulis's portfolio in 3D, lighting, videography, editing and live production.">
+  <meta name="theme-color" content="#141311">
+  <title>ArtSau — Artūras Saulis</title>
+  <link rel="icon" href="./favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./style.css">
+  <script src="./script.js" type="module"></script>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
-  <header class="site-header wrap">
-    <a class="wordmark" href="#top" aria-label="SauArt home">SAU<span>ART</span></a>
-    <nav aria-label="Main navigation">
-      <a href="#work">Work</a>
-      <a href="#about">About</a>
-      <a href="#contact">Contact</a>
-    </nav>
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="wordmark" href="#home" aria-label="ArtSau home"><span class="brand-mark" aria-hidden="true"></span>ArtSau<span class="brand-dot">.</span></a>
+      <button class="menu-toggle" type="button" hidden aria-expanded="false" aria-controls="main-nav">Menu</button>
+      <nav id="main-nav" aria-label="Main navigation">
+        <a href="#home" aria-current="location">Home</a>
+        <a href="#work">Work</a>
+        <a href="#about">About</a>
+        <a href="#contact">Contact</a>
+      </nav>
+    </div>
   </header>
 
   <main id="main">
-    <section class="hero wrap" id="top" aria-labelledby="name">
+    <section class="hero wrap" id="home" aria-labelledby="hero-title">
       <div class="hero-copy">
-        <p class="eyebrow">3D artist &amp; video editor</p>
-        <h1 id="name">Artūras<br>Saulis<span>.</span></h1>
-        <p class="intro">I build 3D assets and environments, light scenes, and edit video. Based in Kaunas, Lithuania.</p>
+        <p class="eyebrow hero-name">Artūras Saulis</p>
+        <h1 id="hero-title">One face.<br>Seven ways to<br>make you feel.</h1>
+        <p class="intro">3D artist, videographer and editor based in Kaunas, Lithuania.</p>
         <div class="hero-actions">
-          <a class="button primary" href="https://youtu.be/OKwgZ9Kt564">Watch showreel <span aria-hidden="true">↗</span></a>
+          <a class="button primary" id="showreel-link" href="https://youtu.be/OKwgZ9Kt564"><span class="play-icon" aria-hidden="true"></span> Watch showreel</a>
           <a class="button secondary" href="#work">Explore work <span aria-hidden="true">↓</span></a>
         </div>
       </div>
-      <div class="hero-art" aria-hidden="true">
-        <div class="orbit orbit-one"></div>
-        <div class="orbit orbit-two"></div>
-        <div class="cube">
-          <span class="face front"></span><span class="face back"></span>
-          <span class="face right"></span><span class="face left"></span>
-          <span class="face top"></span><span class="face bottom"></span>
+      <figure class="hero-feature palette-surface" id="hero-feature">
+        <div class="hero-media media-frame" id="hero-media">
+          <img class="cover" src="./assets/projects/emotions-lighting/cover.webp" alt="A sculpted face from Emotions Lighting" fetchpriority="high">
+          <button class="hero-play" id="hero-play" type="button" aria-label="Play Emotions Lighting" hidden><span class="play-icon" aria-hidden="true"></span></button>
         </div>
-      </div>
+        <figcaption class="hero-caption">
+          <a href="./project.html?id=emotions-lighting">Emotions Lighting <span aria-hidden="true">↗</span></a>
+          <span class="eyebrow">Lighting study</span>
+        </figcaption>
+        <p class="media-status" role="status" hidden></p>
+      </figure>
     </section>
 
     <section class="work-section wrap" id="work" aria-labelledby="work-title">
       <div class="section-heading">
-        <h2 id="work-title">Selected work</h2>
+        <h2 id="work-title">Selected work<span class="accent">.</span></h2>
         <div class="filters" hidden role="group" aria-label="Filter projects">
           <button type="button" data-filter="all" aria-pressed="true">All</button>
-          <button type="button" data-filter="3d" aria-pressed="false">3D</button>
-          <button type="button" data-filter="video" aria-pressed="false">Video</button>
+          <button type="button" data-filter="3D" aria-pressed="false">3D</button>
+          <button type="button" data-filter="Video Editing" aria-pressed="false">Video Editing</button>
+          <button type="button" data-filter="Live Production" aria-pressed="false">Live Production</button>
         </div>
       </div>
       <p class="sr-only" id="filter-status" role="status"></p>
-      <div class="projects">
-        <article class="project" data-category="3d">
-          <div class="project-content">
-            <p class="eyebrow">Scene creation · Animation</p>
-            <h3>Minions scene recreation</h3>
-            <p>A recreation focused on building and lighting a complete 3D scene, from sculpting and retopology to hand-painted textures and rigging.</p>
-          </div>
-        </article>
-        <article class="project" data-category="3d">
-          <div class="project-content">
-            <p class="eyebrow">Lighting · Look development</p>
-            <h3>Emotions</h3>
-            <p>A lighting study that uses one sculpted face to explore how shadows, colour and camera movement change the mood.</p>
-          </div>
-        </article>
-        <article class="project" data-category="3d">
-          <div class="project-content">
-            <p class="eyebrow">Game assets · Team project</p>
-            <h3>SavorSphere</h3>
-            <p>3D models for a student game that links real-world movement to gameplay. The project was presented at KTU Technorama.</p>
-          </div>
-        </article>
-        <article class="project" data-category="3d">
-          <div class="project-content">
-            <p class="eyebrow">Modelling · Short-form video</p>
-            <h3>3D for social platforms</h3>
-            <p>Short videos showing Blender scenes and low-poly props, with previews of the modelling process and final renders.</p>
-          </div>
-        </article>
-        <article class="project" data-category="video">
-          <div class="project-content">
-            <p class="eyebrow">Camera · Editing</p>
-            <h3>Montage studies</h3>
-            <p>Two filmed and edited montages exploring shot variety, pacing and cuts timed to music.</p>
-          </div>
-        </article>
-        <article class="project" data-category="video">
-          <div class="project-content">
-            <p class="eyebrow">Live production · vMix</p>
-            <h3>KTU livestreams</h3>
-            <p>Volunteer livestream production for the Faculty of Informatics' bachelor’s thesis defences, broadcast on YouTube.</p>
-          </div>
-        </article>
-      </div>
+      <div class="projects" id="projects"></div>
+      <p id="work-error" role="status" hidden>Projects are unavailable right now. Please try reloading.</p>
     </section>
 
     <section class="about-section wrap" id="about" aria-labelledby="about-title">
-      <h2 id="about-title">About</h2>
+      <h2 id="about-title">About<span class="accent">.</span></h2>
       <div>
-        <p>I’m a fourth-year Multimedia Technologies student at Kaunas University of Technology. I work across the 3D pipeline, from modelling and texturing to rigging, lighting and rendering. I also shoot and edit video and have experience with live production.</p>
+        <p>I’m Artūras Saulis, a Multimedia Technologies student at Kaunas University of Technology. I work across the 3D pipeline, from modelling and texturing to rigging, lighting and rendering. I also shoot and edit video and work on live productions.</p>
         <ul class="tools" aria-label="Software">
-          <li>Blender</li>
-          <li>Substance 3D Painter</li>
-          <li>DaVinci Resolve</li>
-          <li>After Effects</li>
-          <li>vMix</li>
+          <li>Blender</li><li>Substance 3D Painter</li><li>DaVinci Resolve</li><li>After Effects</li><li>vMix</li>
         </ul>
       </div>
     </section>
@@ -116,13 +77,22 @@
 
   <footer class="footer wrap" id="contact">
     <div>
-      <h2>Find me online</h2>
-      <p>Artūras Saulis · SauArt</p>
+      <h2>Find me online<span class="accent">.</span></h2>
+      <p>Artūras Saulis · ArtSau</p>
     </div>
     <div class="socials">
       <a href="https://www.youtube.com/@SauArt3D">YouTube <span aria-hidden="true">↗</span></a>
       <a href="https://www.instagram.com/sauart3d/">Instagram <span aria-hidden="true">↗</span></a>
     </div>
   </footer>
+
+  <dialog class="reel-dialog" aria-labelledby="reel-title">
+    <div class="reel-heading">
+      <h2 id="reel-title">ArtSau Showreel</h2>
+      <form method="dialog"><button class="button secondary" type="submit" autofocus>Close <span aria-hidden="true">×</span></button></form>
+    </div>
+    <div class="reel-player"></div>
+    <a class="reel-fallback" href="https://youtu.be/OKwgZ9Kt564">Watch on YouTube <span aria-hidden="true">↗</span></a>
+  </dialog>
 </body>
 </html>
