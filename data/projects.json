@@ -35,6 +35,7 @@
     "role": "Character model",
     "cover": "./assets/projects/medieval-knight/cover.webp",
     "model": "./assets/projects/medieval-knight/model.glb",
+    "modelFinish": "clay",
     "previewHasSound": false
   },
   {
@@ -64,6 +65,8 @@
     "role": "Game environment",
     "cover": "./assets/projects/savorsphere-arena/cover.webp",
     "model": "./assets/projects/savorsphere-arena/model.glb",
+    "modelFinish": "clay",
+    "modelDoubleSided": true,
     "previewHasSound": false
   },
   {
@@ -82,6 +85,7 @@
     "role": "Prop model",
     "cover": "./assets/projects/medieval-sword/cover.webp",
     "model": "./assets/projects/medieval-sword/model.glb",
+    "modelFinish": "clay",
     "previewHasSound": false
   },
   {

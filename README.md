@@ -25,4 +25,18 @@ Serveris palaiko vaizdo failų užklausas dalimis, todėl naršyklė gali persuk
 - `index.html`, `project.html` — pagrindinis puslapis ir projekto puslapio šablonas. Tiesioginės nuorodos naudoja `project.html?id=projekto-id`.
 - `style.css`, `script.js`, `media.js` — išdėstymas, projektų išvedimas ir medijos valdikliai.
 
+### 3D modelių tekstūros
+
+Jeigu modelis turi kelis medžiagų sluoksnius ar medžiagas, eksportuok iš „Blender“ į **glTF Binary (.glb)** su įterptomis tekstūromis ir pakeisk projekto `model.glb`. Lenkto paviršiaus šešėliavimui prieš eksportą gali naudoti **Shade Auto Smooth** arba **Shade Smooth by Angle**, priklausomai nuo „Blender“ versijos.
+Eksportavęs modelį su savo medžiagomis, iš jo įrašo pašalink numatytąją `"modelFinish": "clay"` peržiūros parinktį, jei ji nurodyta.
+
+Vienos medžiagos modeliui PNG, JPG ar WEBP tekstūras galima laikyti jo projekto aplanke, pvz. `assets/projects/medieval-knight/textures/`. Tuomet į to projekto įrašą faile `data/projects.json` pridėk `modelTextures` su `baseColor` ir, jei turi, `normal`:
+
+```json
+"modelTextures": {
+  "baseColor": "./assets/projects/medieval-knight/textures/base-color.webp",
+  "normal": "./assets/projects/medieval-knight/textures/normal.png"
+}
+```
+
 Išsaugojęs pakeitimus, per GitHub Desktop paspausk **Commit to main → Push origin**. GitHub Pages paskelbs naują versiją.

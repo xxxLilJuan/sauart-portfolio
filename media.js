@@ -103,16 +103,16 @@ function interpolate(samples, time) {
   return a.rgb.map((value, index) => Math.round(value + (b.rgb[index] - value) * mix)).join(" ");
 }
 
-export function filmPalette(surface, project, preference = false) {
+export function filmPalette(surface, project, settings) {
   if (!project.palette) return () => () => {};
   surface.classList.add("palette-surface");
-  if (preference) {
+  if (settings) {
     const setting = element("label", "static-setting");
     const checkbox = element("input", "static-light");
     checkbox.type = "checkbox";
     checkbox.checked = reducedMotion.matches;
     setting.append(checkbox, "Static background");
-    surface.append(setting);
+    settings.append(setting);
   }
 
   let samples = [];
@@ -282,6 +282,31 @@ function supportsWebGL() {
   return webGLAvailable;
 }
 
+async function applyModelFinish(viewer, project) {
+  const paths = project.modelTextures;
+  if (!paths && project.modelFinish !== "clay" && !project.modelDoubleSided) return;
+  const [material] = viewer.model.materials;
+  const pbr = material?.pbrMetallicRoughness;
+  if (project.modelDoubleSided) material?.setDoubleSided(true);
+  if (pbr && project.modelFinish === "clay") {
+    pbr.setBaseColorFactor("#91959e");
+    pbr.setMetallicFactor(0.08);
+    pbr.setRoughnessFactor(0.68);
+  }
+  if (!paths) return;
+  const targets = {
+    baseColor: pbr?.baseColorTexture,
+    normal: material?.normalTexture
+  };
+  await Promise.allSettled(Object.entries(targets).map(async ([name, target]) => {
+    if (!target || !paths[name]) return;
+    const texture = await viewer.createTexture(paths[name]);
+    if (!viewer.isConnected) return;
+    target.setTexture(texture);
+    if (name === "baseColor" && project.modelFinish === "clay") pbr.setBaseColorFactor("#ffffff");
+  }));
+}
+
 export function modelController(project, frame, controls, status, onActivate) {
   const slot = element("div", "model-slot");
   const toggle = element("button", "media-button", "Explore 3D");
@@ -329,13 +354,15 @@ export function modelController(project, frame, controls, status, onActivate) {
       model.setAttribute("loading", "eager");
       model.setAttribute("tone-mapping", "neutral");
       model.setAttribute("shadow-intensity", "0.6");
-      model.addEventListener("load", () => {
+      if (project.modelFinish === "clay") model.setAttribute("camera-orbit", "18deg 68deg auto");
+      model.addEventListener("load", async () => {
+        await applyModelFinish(model, project);
         if (model !== viewer) return;
         slot.classList.add("is-ready");
         status.textContent = "Drag to rotate. Scroll or pinch to zoom.";
         status.hidden = false;
         toggle.textContent = "Show cover";
-      });
+      }, { once: true });
       model.addEventListener("error", unavailable);
       model.setAttribute("src", project.model);
       slot.append(model);

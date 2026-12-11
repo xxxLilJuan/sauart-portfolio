@@ -4,8 +4,8 @@ import {
 } from "./media.js";
 
 const projectOrder = [
-  "emotions-lighting", "medieval-knight", "medieval-sword", "nature-edit-01",
-  "minions-scene", "savorsphere-arena", "savorsphere-food", "nature-edit-02",
+  "emotions-lighting", "medieval-knight", "medieval-sword", "minions-scene",
+  "savorsphere-arena", "savorsphere-food", "nature-edit-01", "nature-edit-02",
   "livestream-graphics"
 ];
 const descriptions = {
@@ -14,6 +14,11 @@ const descriptions = {
   "savorsphere-arena": "Geometry study",
   "savorsphere-food": "A selection of textured objects made for SavorSphere."
 };
+const workSections = [
+  { category: "3D", id: "3d", title: "3D & lighting" },
+  { category: "Video Editing", id: "video", title: "Video editing" },
+  { category: "Live Production", id: "live", title: "Live production" }
+];
 const $ = selector => document.querySelector(selector);
 const projectPage = id => `./project.html?id=${encodeURIComponent(id)}`;
 
@@ -46,25 +51,49 @@ function setupNavigation() {
 }
 
 function setupMotion() {
-  let frame;
+  const surfaces = new WeakMap();
+  let pending;
   let latest;
+  let lastWave;
+  function moveLight(now) {
+    pending = undefined;
+    if (reducedMotion.matches) return;
+    const stage = latest.target.closest(".ambient-stage");
+    if (!stage || latest.target.closest(".media-frame")) return;
+    const bounds = stage.getBoundingClientRect();
+    const x = latest.clientX - bounds.left;
+    const y = latest.clientY - bounds.top;
+    stage.style.setProperty("--light-x", `${x}px`);
+    stage.style.setProperty("--light-y", `${y}px`);
+
+    if (lastWave?.stage === stage &&
+        (now - lastWave.time < 170 || Math.hypot(x - lastWave.x, y - lastWave.y) < 52)) return;
+    lastWave = { stage, x, y, time: now };
+    if (!surfaces.has(stage)) {
+      const surface = element("div", "water-surface");
+      surface.setAttribute("aria-hidden", "true");
+      stage.prepend(surface);
+      surfaces.set(stage, surface);
+    }
+    const wave = element("span", "water-wave");
+    wave.style.left = `${x}px`;
+    wave.style.top = `${y}px`;
+    surfaces.get(stage).append(wave);
+    wave.addEventListener("animationend", () => wave.remove(), { once: true });
+    wave.addEventListener("animationcancel", () => wave.remove(), { once: true });
+  }
+
   document.addEventListener("pointermove", event => {
     if (reducedMotion.matches || !finePointer.matches || event.pointerType !== "mouse") return;
     latest = event;
-    if (frame) return;
-    frame = requestAnimationFrame(() => {
-      const { clientX, clientY } = latest;
-      document.body.style.setProperty("--pointer-x", `${(clientX / innerWidth - 0.5) * 5}%`);
-      document.body.style.setProperty("--pointer-y", `${(clientY / innerHeight - 0.5) * 2}rem`);
-      frame = undefined;
-    });
-  });
+    pending ??= requestAnimationFrame(moveLight);
+  }, { passive: true });
   const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
   svg.setAttribute("width", "0");
   svg.setAttribute("height", "0");
   svg.setAttribute("aria-hidden", "true");
   svg.style.position = "absolute";
-  svg.innerHTML = '<filter id="water-displacement"><feTurbulence type="fractalNoise" baseFrequency=".025" numOctaves="2" seed="3" /><feDisplacementMap in="SourceGraphic" scale="20" xChannelSelector="R" yChannelSelector="G" /></filter>';
+  svg.innerHTML = '<filter id="water-displacement"><feTurbulence type="fractalNoise" baseFrequency=".022" numOctaves="2" seed="3" /><feDisplacementMap in="SourceGraphic" scale="12" xChannelSelector="R" yChannelSelector="G" /></filter>';
   document.body.append(svg);
 }
 
@@ -97,7 +126,7 @@ function setupHero(project, showreel) {
     const cover = frame.querySelector(".cover");
     const play = $("#hero-play");
     const status = feature.querySelector(".media-status");
-    const attachPalette = filmPalette(feature, project, true);
+    const attachPalette = filmPalette($("#home"), project, feature);
     const close = element("button", "media-button", "Back to cover");
     close.type = "button";
     close.hidden = true;
@@ -185,7 +214,7 @@ function setupGallery(projects) {
 
     const information = element("div", "project-content");
     const summary = element("div");
-    const heading = element("h3");
+    const heading = element("h4");
     const title = element("a", "", project.title);
     title.href = mediaLink.href;
     heading.append(title);
@@ -246,28 +275,45 @@ function setupGallery(projects) {
     };
   }
 
-  const cards = projects.map(createCard);
-  grid.append(...cards.map(({ card }) => card));
+  const groups = workSections.flatMap(({ id, category, title }) => {
+    const cards = projects.filter(project => project.category === category).map(createCard);
+    if (!cards.length) return [];
+    const section = element("section", "ambient-stage project-group");
+    section.dataset.theme = id;
+    const heading = element("h3", "group-title", title);
+    heading.id = `work-${id}-title`;
+    section.setAttribute("aria-labelledby", heading.id);
+    const inner = element("div", "wrap");
+    const projectGrid = element("div", "projects");
+    for (const [index, { card, project }] of cards.entries()) {
+      const rowPartner = cards[index % 2 ? index - 1 : index + 1];
+      let columns = 12;
+      if (rowPartner) {
+        const sameMedia = Boolean(project.model) === Boolean(rowPartner.project.model);
+        const wide = sameMedia ? index % 4 === 0 || index % 4 === 3 : !project.model;
+        columns = wide ? 7 : 5;
+      }
+      card.style.setProperty("--columns", columns);
+      projectGrid.append(card);
+    }
+    inner.append(heading, projectGrid);
+    section.append(inner);
+    grid.append(section);
+    return [{ section, category, cards }];
+  });
+  const cards = groups.flatMap(group => group.cards);
   const buttons = [...document.querySelectorAll(".filters [data-filter]")];
   const status = $("#filter-status");
   function filter(button) {
-    const visible = [];
-    for (const item of cards) {
-      const matches = button.dataset.filter === "all" || button.dataset.filter === item.project.category;
-      if (!matches) item.stop();
-      item.card.hidden = !matches;
-      if (matches) visible.push(item);
-    }
-    for (const [index, { card, project }] of visible.entries()) {
-      // Model cards take the narrower column, alternating sides with the films.
-      const rowPartner = visible[index % 2 ? index - 1 : index + 1];
-      const width = !rowPartner ? 12 : Boolean(project.model) === Boolean(rowPartner.project.model)
-        ? (index % 4 === 0 || index % 4 === 3 ? 7 : 5)
-        : (project.model ? 5 : 7);
-      card.style.setProperty("--columns", width);
+    let total = 0;
+    for (const { section, category, cards: items } of groups) {
+      const matches = button.dataset.filter === "all" || button.dataset.filter === category;
+      if (matches) total += items.length;
+      else items.forEach(item => item.stop());
+      section.hidden = !matches;
     }
     for (const option of buttons) option.setAttribute("aria-pressed", String(option === button));
-    status.textContent = `${visible.length} ${visible.length === 1 ? "project" : "projects"} shown.`;
+    status.textContent = `${total} ${total === 1 ? "project" : "projects"} shown.`;
   }
   for (const button of buttons) button.addEventListener("click", () => filter(button));
   filter(buttons[0]);
@@ -315,6 +361,8 @@ function setupExtras(project) {
 
 function setupProject(project, next) {
   const detail = $("#project-detail");
+  const stage = $(".project-stage");
+  stage.dataset.theme = workSections.find(section => section.category === project.category)?.id ?? "reel";
   document.title = `${project.title} — ArtSau`;
   $("#project-title").textContent = project.title;
   $("#project-category").textContent = project.category;
@@ -331,7 +379,7 @@ function setupProject(project, next) {
     const video = nativeVideo(project.film, project.title, project.cover);
     frame.append(video);
     section.append(frame);
-    const attachPalette = filmPalette(section, project, true);
+    const attachPalette = filmPalette(stage, project, section);
     if (project.palette) {
       let attached = false;
       for (const event of ["play", "seeking"]) {
@@ -373,7 +421,7 @@ function setupProject(project, next) {
 }
 
 setupNavigation();
-if ($("#projects")) setupMotion();
+setupMotion();
 
 try {
   const manifest = await fetchJson("./data/projects.json");

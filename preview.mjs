@@ -11,9 +11,12 @@ const types = {
   ".css": "text/css; charset=utf-8",
   ".glb": "model/gltf-binary",
   ".html": "text/html; charset=utf-8",
+  ".jpeg": "image/jpeg",
+  ".jpg": "image/jpeg",
   ".js": "text/javascript; charset=utf-8",
   ".json": "application/json",
   ".mp4": "video/mp4",
+  ".png": "image/png",
   ".svg": "image/svg+xml",
   ".webp": "image/webp"
 };
