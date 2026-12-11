@@ -39,4 +39,6 @@ Vienos medžiagos modeliui PNG, JPG ar WEBP tekstūras galima laikyti jo projekt
 }
 ```
 
+`modelTextures` taip pat priima `metallic`, `roughness` ir `occlusion` žemėlapius. Arenose `modelMaterials` susieja kiekvieną GLB medžiagą pagal jos pavadinimą su atitinkamu `baseColor` failu. Keliuose išlaikyk tikslų aplankų raidžių dydį, pvz. `Textures` ir `textures`.
+
 Išsaugojęs pakeitimus, per GitHub Desktop paspausk **Commit to main → Push origin**. GitHub Pages paskelbs naują versiją.

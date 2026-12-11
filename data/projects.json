@@ -35,8 +35,13 @@
     "role": "Character model",
     "cover": "./assets/projects/medieval-knight/cover.webp",
     "model": "./assets/projects/medieval-knight/model.glb",
-    "modelFinish": "clay",
-    "previewHasSound": false
+    "previewHasSound": false,
+    "modelTextures": {
+      "baseColor": "./assets/projects/medieval-knight/Knight_Textures/Material.001_BaseColor.png",
+      "normal": "./assets/projects/medieval-knight/Knight_Textures/Material.001_Normal.png",
+      "metallic": "./assets/projects/medieval-knight/Knight_Textures/Material.001_Metallic.png",
+      "roughness": "./assets/projects/medieval-knight/Knight_Textures/Material.001_Roughness.png"
+    }
   },
   {
     "id": "nature-edit-01",
@@ -60,14 +65,60 @@
   },
   {
     "id": "savorsphere-arena",
-    "title": "SavorSphere · Arena",
+    "title": "SavorSphere · Boxing Arena",
     "category": "3D",
     "role": "Game environment",
-    "cover": "./assets/projects/savorsphere-arena/cover.webp",
-    "model": "./assets/projects/savorsphere-arena/model.glb",
-    "modelFinish": "clay",
-    "modelDoubleSided": true,
-    "previewHasSound": false
+    "cover": "./assets/projects/savorsphere-arena/savorsphere-arena/cover.webp",
+    "model": "./assets/projects/savorsphere-arena/savorsphere-arena/model.glb",
+    "modelMaterials": {
+      "BoksoFOnas": {
+        "baseColor": "./assets/projects/savorsphere-arena/savorsphere-arena/textures/BoksoFonas.png"
+      },
+      "BoksoRIngas": {
+        "baseColor": "./assets/projects/savorsphere-arena/savorsphere-arena/textures/BoksoRingas.png"
+      }
+    }
+  },
+  {
+    "id": "savorsphere-balance",
+    "title": "SavorSphere · Balance Arena",
+    "category": "3D",
+    "role": "Game environment",
+    "cover": "./assets/projects/savorsphere-arena/savorsphere-balance/cover.webp",
+    "model": "./assets/projects/savorsphere-arena/savorsphere-balance/model.glb",
+    "modelMaterials": {
+      "Arena2": {
+        "baseColor": "./assets/projects/savorsphere-arena/savorsphere-balance/Textures/Arena2.png"
+      },
+      "Arena2Grass": {
+        "baseColor": "./assets/projects/savorsphere-arena/savorsphere-balance/Textures/Arena2Grass.png"
+      },
+      "Arena2Water": {
+        "baseColor": "./assets/projects/savorsphere-arena/savorsphere-balance/Textures/Arena2Water.png"
+      },
+      "GreenTrees": {
+        "baseColor": "./assets/projects/savorsphere-arena/savorsphere-balance/Textures/Arena2Tree2.png"
+      },
+      "Sakuras": {
+        "baseColor": "./assets/projects/savorsphere-arena/savorsphere-balance/Textures/Arena2Tree.png"
+      }
+    }
+  },
+  {
+    "id": "savorsphere-sumo",
+    "title": "SavorSphere · Sumo Arena",
+    "category": "3D",
+    "role": "Game environment",
+    "cover": "./assets/projects/savorsphere-arena/savorsphere-sumo/cover.webp",
+    "model": "./assets/projects/savorsphere-arena/savorsphere-sumo/model.glb",
+    "modelMaterials": {
+      "flat": {
+        "baseColor": "./assets/projects/savorsphere-arena/savorsphere-sumo/Textures/Arena.001.png"
+      },
+      "PradStog.001": {
+        "baseColor": "./assets/projects/savorsphere-arena/savorsphere-sumo/Textures/Stogas.png"
+      }
+    }
   },
   {
     "id": "savorsphere-food",
@@ -85,8 +136,14 @@
     "role": "Prop model",
     "cover": "./assets/projects/medieval-sword/cover.webp",
     "model": "./assets/projects/medieval-sword/model.glb",
-    "modelFinish": "clay",
-    "previewHasSound": false
+    "previewHasSound": false,
+    "modelTextures": {
+      "baseColor": "./assets/projects/medieval-sword/textures/DefaultMaterial_Base_color.png",
+      "normal": "./assets/projects/medieval-sword/textures/DefaultMaterial_Normal_OpenGL.png",
+      "metallic": "./assets/projects/medieval-sword/textures/DefaultMaterial_Metallic.png",
+      "roughness": "./assets/projects/medieval-sword/textures/DefaultMaterial_Roughness.png",
+      "occlusion": "./assets/projects/medieval-sword/textures/DefaultMaterial_Mixed_AO.png"
+    }
   },
   {
     "id": "livestream-graphics",
@@ -141,12 +198,10 @@
   },
   {
     "id": "showreel",
-    "title": "ArtSau Showreel",
+    "title": "Artūras Saulis · Video CV",
     "category": "Showreel",
-    "role": "Portfolio reel",
+    "role": "Video CV",
     "cover": "./assets/projects/showreel/cover.webp",
-    "film": "./assets/projects/showreel/film.mp4",
-    "preview": "./assets/projects/showreel/preview.mp4",
-    "previewHasSound": true
+    "film": "./assets/projects/showreel/Saulis_Arturas_CV.mp4"
   }
 ]

@@ -283,6 +283,14 @@ function supportsWebGL() {
 }
 
 async function applyModelFinish(viewer, project) {
+  if (project.modelMaterials) {
+    await Promise.allSettled(viewer.model.materials.map(async material => {
+      const path = project.modelMaterials[material.name]?.baseColor;
+      if (!path) return;
+      const texture = await viewer.createTexture(path);
+      if (viewer.isConnected) material.pbrMetallicRoughness.baseColorTexture.setTexture(texture);
+    }));
+  }
   const paths = project.modelTextures;
   if (!paths && project.modelFinish !== "clay" && !project.modelDoubleSided) return;
   const [material] = viewer.model.materials;
@@ -296,7 +304,8 @@ async function applyModelFinish(viewer, project) {
   if (!paths) return;
   const targets = {
     baseColor: pbr?.baseColorTexture,
-    normal: material?.normalTexture
+    normal: material?.normalTexture,
+    occlusion: material?.occlusionTexture
   };
   await Promise.allSettled(Object.entries(targets).map(async ([name, target]) => {
     if (!target || !paths[name]) return;
@@ -304,7 +313,45 @@ async function applyModelFinish(viewer, project) {
     if (!viewer.isConnected) return;
     target.setTexture(texture);
     if (name === "baseColor" && project.modelFinish === "clay") pbr.setBaseColorFactor("#ffffff");
+  }).concat(paths.metallic && paths.roughness && pbr ? [applyMetallicRoughness(viewer, pbr, paths)] : []));
+}
+
+async function applyMetallicRoughness(viewer, pbr, paths) {
+  const [roughness, metallic] = await Promise.all([paths.roughness, paths.metallic].map(async path => {
+    const response = await fetch(path);
+    if (!response.ok) throw new Error(`Could not load ${path}`);
+    return createImageBitmap(await response.blob(), { colorSpaceConversion: "none" });
   }));
+  const canvas = document.createElement("canvas");
+  canvas.width = roughness.width;
+  canvas.height = roughness.height;
+  const context = canvas.getContext("2d", { willReadFrequently: true });
+  context.drawImage(roughness, 0, 0);
+  const packed = context.getImageData(0, 0, canvas.width, canvas.height);
+  context.clearRect(0, 0, canvas.width, canvas.height);
+  context.drawImage(metallic, 0, 0, canvas.width, canvas.height);
+  const metal = context.getImageData(0, 0, canvas.width, canvas.height);
+  roughness.close();
+  metallic.close();
+  for (let i = 0; i < packed.data.length; i += 4) {
+    packed.data[i + 1] = packed.data[i];
+    packed.data[i + 2] = metal.data[i];
+    packed.data[i] = packed.data[i + 3] = 255;
+  }
+  context.putImageData(packed, 0, 0);
+  const blob = await new Promise(resolve => canvas.toBlob(resolve));
+  if (!blob || !viewer.isConnected) return;
+  const url = URL.createObjectURL(blob);
+  try {
+    const texture = await viewer.createTexture(url);
+    if (viewer.isConnected) {
+      pbr.metallicRoughnessTexture.setTexture(texture);
+      pbr.setMetallicFactor(1);
+      pbr.setRoughnessFactor(1);
+    }
+  } finally {
+    URL.revokeObjectURL(url);
+  }
 }
 
 export function modelController(project, frame, controls, status, onActivate) {

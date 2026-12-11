@@ -5,13 +5,11 @@ import {
 
 const projectOrder = [
   "emotions-lighting", "medieval-knight", "medieval-sword", "minions-scene",
-  "savorsphere-arena", "savorsphere-food", "nature-edit-01", "nature-edit-02",
+  "savorsphere-arena", "savorsphere-balance", "savorsphere-sumo", "savorsphere-food",
+  "nature-edit-01", "nature-edit-02",
   "livestream-graphics"
 ];
 const descriptions = {
-  "medieval-knight": "Geometry study",
-  "medieval-sword": "Geometry study",
-  "savorsphere-arena": "Geometry study",
   "savorsphere-food": "A selection of textured objects made for SavorSphere."
 };
 const workSections = [
