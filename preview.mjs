@@ -67,5 +67,5 @@ createServer(async (request, response) => {
     response.writeHead(404).end();
   }
 }).listen(port, host, () => {
-  console.log(`ArtSau preview at http://${host}:${port}/`);
+  console.log(`SauArt preview at http://${host}:${port}/`);
 });

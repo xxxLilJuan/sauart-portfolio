@@ -1,5 +1,7 @@
 # SauArt portfolio
 
+Įrankių juostoje naudojama [PBX „Blender“ emblema](https://commons.wikimedia.org/wiki/File:Blenderlogo.svg), pateikta pagal [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). Kitų programų emblemos identifikuoja darbe naudojamus įrankius. [Adobe Substance 3D](https://experienceleague.adobe.com/en/docs/substance-3d/general-knowledge/ecosystem/susbtance-3d-app-icons) · [After Effects](https://commons.wikimedia.org/wiki/File:Adobe_After_Effects_CC_icon.svg) · [DaVinci Resolve](https://commons.wikimedia.org/wiki/File:DaVinci_Resolve_17_logo.svg) · [vMix](https://www.vmix.com/logos/)
+
 Artūro Saulio portfolio svetainė. Svetainė naudoja HTML, CSS ir „JavaScript“. Kompiliavimo žingsnio nėra. 3D peržiūros biblioteka „model-viewer“ 4.1.0 su licencija saugoma aplanke `vendor/model-viewer/`.
 
 ## Atidarymas per GitHub Desktop

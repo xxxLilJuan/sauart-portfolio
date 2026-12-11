@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Artūras Saulis's portfolio in 3D, lighting, videography, editing and live production.">
   <meta name="theme-color" content="#141311">
-  <title>ArtSau — Artūras Saulis</title>
+  <title>SauArt — Artūras Saulis</title>
   <link rel="icon" href="./favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="./style.css">
   <script src="./script.js" type="module"></script>
@@ -14,7 +14,7 @@
   <a class="skip-link" href="#main">Skip to content</a>
   <header class="site-header">
     <div class="wrap header-inner">
-      <a class="wordmark" href="#home" aria-label="ArtSau home"><span class="brand-mark" aria-hidden="true"></span>ArtSau<span class="brand-dot">.</span></a>
+      <a class="wordmark" href="#home" aria-label="SauArt home"><span class="brand-mark" aria-hidden="true"></span>SauArt<span class="brand-dot">.</span></a>
       <button class="menu-toggle" type="button" hidden aria-expanded="false" aria-controls="main-nav">Menu</button>
       <nav id="main-nav" aria-label="Main navigation">
         <a href="#home" aria-current="location">Home</a>
@@ -55,11 +55,11 @@
       <div class="ambient-stage work-intro">
         <div class="wrap section-heading">
           <h2 id="work-title">Selected work<span class="accent">.</span></h2>
-          <div class="filters" hidden role="group" aria-label="Filter projects">
-            <button type="button" data-filter="all" aria-pressed="true">All</button>
-            <button type="button" data-filter="3D" aria-pressed="false">3D</button>
-            <button type="button" data-filter="Video Editing" aria-pressed="false">Video Editing</button>
-            <button type="button" data-filter="Live Production" aria-pressed="false">Live Production</button>
+          <div class="filters work-filters" hidden role="group" aria-label="Filter projects">
+            <button type="button" data-filter="all" aria-pressed="true"><span class="filter-icon" aria-hidden="true"></span>All work</button>
+            <button type="button" data-filter="3D" aria-pressed="false"><span class="filter-icon" aria-hidden="true"></span>3D</button>
+            <button type="button" data-filter="Video Editing" aria-pressed="false"><span class="filter-icon" aria-hidden="true"></span>Film &amp; editing</button>
+            <button type="button" data-filter="Live Production" aria-pressed="false"><span class="filter-icon" aria-hidden="true"></span>Live production</button>
           </div>
         </div>
       </div>
@@ -73,9 +73,23 @@
         <h2 id="about-title">About<span class="accent">.</span></h2>
         <div>
           <p>I’m Artūras Saulis, a Multimedia Technologies student at Kaunas University of Technology. I work across the 3D pipeline, from modelling and texturing to rigging, lighting and rendering. I also shoot and edit video and work on live productions.</p>
-          <ul class="tools" aria-label="Software">
-            <li>Blender</li><li>Substance 3D Painter</li><li>DaVinci Resolve</li><li>After Effects</li><li>vMix</li>
-          </ul>
+        </div>
+      </div>
+      <div class="software-section wrap" aria-labelledby="software-title">
+        <div class="software-heading">
+          <h3 id="software-title">Tools I use</h3>
+          <button type="button" class="button secondary software-pause" aria-label="Pause software animation" hidden>Pause</button>
+        </div>
+        <div class="software-rail">
+          <div class="software-track">
+            <ul class="tools">
+              <li><img src="./assets/software/blender.svg" width="46" height="46" loading="lazy" alt="">Blender</li>
+              <li><img src="./assets/software/painter.svg" width="46" height="46" loading="lazy" alt="">Substance 3D Painter</li>
+              <li><img src="./assets/software/resolve.svg" width="46" height="46" loading="lazy" alt="">DaVinci Resolve</li>
+              <li><img src="./assets/software/after-effects.svg" width="46" height="46" loading="lazy" alt="">After Effects</li>
+              <li><img src="./assets/software/vmix.png" width="86" height="46" loading="lazy" alt="vMix"></li>
+            </ul>
+          </div>
         </div>
       </div>
     </section>
@@ -85,7 +99,7 @@
     <div class="footer wrap">
       <div>
         <h2>Find me online<span class="accent">.</span></h2>
-        <p>Artūras Saulis · ArtSau</p>
+        <p>Artūras Saulis · SauArt</p>
       </div>
       <div class="socials">
         <a href="https://www.youtube.com/@SauArt3D">YouTube <span aria-hidden="true">↗</span></a>

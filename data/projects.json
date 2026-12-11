@@ -65,6 +65,7 @@
     "role": "Game environment",
     "cover": "./assets/projects/savorsphere-arena/savorsphere-arena/cover.webp",
     "model": "./assets/projects/savorsphere-arena/savorsphere-arena/model.glb",
+    "meshView": "./assets/projects/savorsphere-arena/savorsphere-arena/mesh.glb",
     "modelView": {
       "theta": 15.0633,
       "phi": 83.4375,
@@ -88,6 +89,7 @@
     "role": "Game environment",
     "cover": "./assets/projects/savorsphere-arena/savorsphere-balance/cover.webp",
     "model": "./assets/projects/savorsphere-arena/savorsphere-balance/model.glb",
+    "meshView": "./assets/projects/savorsphere-arena/savorsphere-balance/mesh.glb",
     "modelView": {
       "theta": 11.4386,
       "phi": 90,
@@ -113,6 +115,7 @@
     "role": "Game environment",
     "cover": "./assets/projects/savorsphere-arena/savorsphere-sumo/cover.webp",
     "model": "./assets/projects/savorsphere-arena/savorsphere-sumo/model.glb",
+    "meshView": "./assets/projects/savorsphere-arena/savorsphere-sumo/mesh.glb",
     "modelView": {
       "theta": -24.2998,
       "phi": 80.1391,
@@ -135,6 +138,7 @@
     "role": "Game assets",
     "cover": "./assets/projects/savorsphere-food/cover.webp",
     "model": "./assets/projects/savorsphere-food/model.glb",
+    "meshView": "./assets/projects/savorsphere-food/mesh.glb",
     "previewHasSound": false
   },
   {
@@ -165,7 +169,8 @@
       },
       {
         "title": "Name Card",
-        "src": "./assets/projects/livestream-graphics/name-card.mp4"
+        "src": "./assets/projects/livestream-graphics/name-card.mp4",
+        "thumbnail": "./assets/projects/livestream-graphics/name-card-still.webp"
       },
       {
         "title": "Pip 1",
@@ -181,11 +186,13 @@
       },
       {
         "title": "Starting Soon",
-        "src": "./assets/projects/livestream-graphics/starting-soon.mp4"
+        "src": "./assets/projects/livestream-graphics/starting-soon.mp4",
+        "thumbnail": "./assets/projects/livestream-graphics/starting-soon-still.webp"
       },
       {
         "title": "Stinger",
-        "src": "./assets/projects/livestream-graphics/stinger.mp4"
+        "src": "./assets/projects/livestream-graphics/stinger.mp4",
+        "thumbnail": "./assets/projects/livestream-graphics/stinger-still.webp"
       },
       {
         "title": "Subcount",

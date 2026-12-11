@@ -4,8 +4,8 @@ import {
 } from "./media.js";
 
 const projectOrder = [
+  "savorsphere-balance", "savorsphere-arena", "savorsphere-sumo", "savorsphere-food",
   "emotions-lighting", "medieval-knight", "medieval-sword", "minions-scene",
-  "savorsphere-arena", "savorsphere-balance", "savorsphere-sumo", "savorsphere-food",
   "nature-edit-01", "nature-edit-02",
   "livestream-graphics"
 ];
@@ -13,12 +13,13 @@ const descriptions = {
   "savorsphere-food": "A selection of textured objects made for SavorSphere."
 };
 const workSections = [
-  { category: "3D", id: "3d", title: "3D & lighting" },
-  { category: "Video Editing", id: "video", title: "Video editing" },
-  { category: "Live Production", id: "live", title: "Live production" }
+  { category: "3D", id: "3d", title: "3D & lighting", intro: "Game environments, textured props and studies in character and light." },
+  { category: "Video Editing", id: "video", title: "Filming & editing", intro: "Two nature films I shot and edited, working with movement, pacing and sound." },
+  { category: "Live Production", id: "live", title: "Live production", intro: "Motion graphics for different moments in a livestream, from the opening slate to transitions and on-screen names." }
 ];
 const $ = selector => document.querySelector(selector);
 const projectPage = id => `./project.html?id=${encodeURIComponent(id)}`;
+const exampleKey = ({ src }) => src.split("/").at(-1).replace(/\.[^.]+$/, "");
 
 function setupNavigation() {
   const button = $(".menu-toggle");
@@ -48,73 +49,163 @@ function setupNavigation() {
   }
 }
 
-function setupMotion() {
-  const surfaces = new WeakMap();
-  let pending;
-  let latest;
-  let lastWave;
-  function moveLight(now) {
-    pending = undefined;
-    if (reducedMotion.matches) return;
-    const stage = latest.target.closest(".ambient-stage");
-    if (!stage || latest.target.closest(".media-frame")) return;
-    const bounds = stage.getBoundingClientRect();
-    const x = latest.clientX - bounds.left;
-    const y = latest.clientY - bounds.top;
-    stage.style.setProperty("--light-x", `${x}px`);
-    stage.style.setProperty("--light-y", `${y}px`);
+function setupSoftwareMarquee() {
+  const rail = $(".software-rail");
+  if (!rail) return;
+  const track = rail.querySelector(".software-track");
+  const copy = track.firstElementChild.cloneNode(true);
+  copy.setAttribute("aria-hidden", "true");
+  track.append(copy);
+  rail.classList.add("is-animated");
+  const button = $(".software-pause");
+  button.hidden = false;
+  button.addEventListener("click", () => {
+    const paused = rail.classList.toggle("is-paused");
+    button.textContent = paused ? "Resume" : "Pause";
+    button.ariaLabel = paused ? "Resume software animation" : "Pause software animation";
+  });
+}
 
-    if (lastWave?.stage === stage &&
-        (now - lastWave.time < 170 || Math.hypot(x - lastWave.x, y - lastWave.y) < 52)) return;
-    lastWave = { stage, x, y, time: now };
-    if (!surfaces.has(stage)) {
-      const surface = element("div", "water-surface");
-      surface.setAttribute("aria-hidden", "true");
-      stage.prepend(surface);
-      surfaces.set(stage, surface);
+function setupMotion() {
+  const canvas = element("canvas", "water-surface");
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return;
+  canvas.setAttribute("aria-hidden", "true");
+  const cellSize = 5;
+  const timeStep = 1000 / 60;
+  const settleTime = 650;
+  let columns;
+  let rows;
+  let current;
+  let older;
+  let pixels;
+  let previous;
+  let frame;
+  let lastFrame;
+  let remainder = 0;
+  let lastInput;
+
+  function reset() {
+    cancelAnimationFrame(frame);
+    frame = undefined;
+    previous = undefined;
+    current = undefined;
+    older = undefined;
+    canvas.remove();
+  }
+
+  function start() {
+    columns = Math.ceil(innerWidth / cellSize);
+    rows = Math.ceil(innerHeight / cellSize);
+    canvas.width = columns;
+    canvas.height = rows;
+    current = new Float32Array(columns * rows);
+    older = new Float32Array(current.length);
+    pixels = ctx.createImageData(columns, rows);
+    lastFrame = performance.now();
+    remainder = 0;
+    document.body.append(canvas);
+    frame = requestAnimationFrame(render);
+  }
+
+  function disturb(x, y, force) {
+    const cx = x / cellSize;
+    const cy = y / cellSize;
+    const radius = 3.5;
+    for (let row = Math.max(1, Math.ceil(cy - radius)); row < Math.min(rows - 1, cy + radius); row++) {
+      for (let column = Math.max(1, Math.ceil(cx - radius)); column < Math.min(columns - 1, cx + radius); column++) {
+        const d = Math.hypot(column - cx, row - cy);
+        if (d >= radius) continue;
+        const impulse = force * .5 * (1 + Math.cos(Math.PI * d / radius));
+        const index = row * columns + column;
+        const next = Math.max(-.55, Math.min(.55, current[index] + impulse));
+        older[index] += next - current[index];
+        current[index] = next;
+      }
     }
-    const wave = element("span", "water-wave");
-    wave.style.left = `${x}px`;
-    wave.style.top = `${y}px`;
-    surfaces.get(stage).append(wave);
-    wave.addEventListener("animationend", () => wave.remove(), { once: true });
-    wave.addEventListener("animationcancel", () => wave.remove(), { once: true });
+  }
+
+  function simulate() {
+    for (let y = 1; y < rows - 1; y++) {
+      for (let x = 1, index = y * columns + 1; x < columns - 1; x++, index++) {
+        const neighbors = current[index - 1] + current[index + 1] + current[index - columns] + current[index + columns];
+        const height = current[index];
+        const damping = x < 5 || y < 5 || x > columns - 6 || y > rows - 6 ? .84 : .97;
+        older[index] = (height + .84 * (height - older[index]) + .29 * (neighbors - 4 * height)) * damping;
+      }
+    }
+    [current, older] = [older, current];
+  }
+
+  function render(now) {
+    if (now - lastInput > settleTime) {
+      reset();
+      return;
+    }
+    remainder += Math.min(now - lastFrame, 50);
+    lastFrame = now;
+    if (remainder >= timeStep) {
+      while (remainder >= timeStep) {
+        simulate();
+        remainder -= timeStep;
+      }
+      const rgba = pixels.data;
+      const fade = Math.min(1, (settleTime - (now - lastInput)) / 310);
+      for (let y = 1; y < rows - 1; y++) {
+        for (let x = 1, i = y * columns + 1; x < columns - 1; x++, i++) {
+          const slope = (current[i + 1] - current[i - 1]) * .60 + (current[i + columns] - current[i - columns]) * .80;
+          const shade = slope > 0 ? 255 : 0;
+          const pixel = i * 4;
+          rgba[pixel] = rgba[pixel + 1] = rgba[pixel + 2] = shade;
+          rgba[pixel + 3] = Math.min(23, Math.abs(slope) * 73) * fade;
+        }
+      }
+      ctx.putImageData(pixels, 0, 0);
+    }
+    frame = requestAnimationFrame(render);
   }
 
   document.addEventListener("pointermove", event => {
     if (reducedMotion.matches || !finePointer.matches || event.pointerType !== "mouse") return;
-    latest = event;
-    pending ??= requestAnimationFrame(moveLight);
-  }, { passive: true });
-  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-  svg.setAttribute("width", "0");
-  svg.setAttribute("height", "0");
-  svg.setAttribute("aria-hidden", "true");
-  svg.style.position = "absolute";
-  svg.innerHTML = '<filter id="water-displacement"><feTurbulence type="fractalNoise" baseFrequency=".022" numOctaves="2" seed="3" /><feDisplacementMap in="SourceGraphic" scale="12" xChannelSelector="R" yChannelSelector="G" /></filter>';
-  document.body.append(svg);
-}
-
-function ripple(frame, cover, event) {
-  const image = cover.cloneNode();
-  image.classList.add("ripple-image");
-  const bounds = frame.getBoundingClientRect();
-  image.style.setProperty("--ripple-x", `${event.clientX - bounds.left}px`);
-  image.style.setProperty("--ripple-y", `${event.clientY - bounds.top}px`);
-  frame.insertBefore(image, frame.querySelector(".media-link, .hero-play"));
-  const start = performance.now();
-
-  function expand(now) {
-    const progress = (now - start) / 470;
-    if (!image.isConnected || progress >= 1 || frame.matches(".preview-active, .model-active")) {
-      image.remove();
+    const next = { x: event.clientX, y: event.clientY, time: performance.now() };
+    const prior = previous;
+    if (!prior || next.time - prior.time > 160) {
+      previous = next;
       return;
     }
-    image.style.setProperty("--ripple-size", `${12 + 120 * progress}px`);
-    image.style.opacity = 0.75 * (1 - progress);
-    requestAnimationFrame(expand);
-  }
-  expand(start);
+    const dx = next.x - prior.x;
+    const dy = next.y - prior.y;
+    const distance = Math.hypot(dx, dy);
+    if (distance < 2.5) return;
+    previous = next;
+    lastInput = next.time;
+    if (!current) start();
+
+    const ticks = Math.min(12, Math.ceil(distance / 10));
+    const strength = Math.min(.27, distance / ticks * .038);
+    for (let i = 1; i <= ticks; i++) {
+      const along = i / ticks;
+      const x = prior.x + dx * along;
+      const y = prior.y + dy * along;
+      // A trough under the cursor displaces water into two soft crests alongside it.
+      disturb(x, y, -strength);
+      disturb(x - dy / distance * 8, y + dx / distance * 8, strength * .38);
+      disturb(x + dy / distance * 8, y - dx / distance * 8, strength * .38);
+    }
+  }, { passive: true });
+
+  document.addEventListener("click", event => {
+    if (reducedMotion.matches || event.detail === 0 || !event.target.closest(".ambient-stage") ||
+        event.target.closest("a, button, input, label, summary, video, model-viewer, .media-frame")) return;
+    lastInput = performance.now();
+    if (!current) start();
+    disturb(event.clientX, event.clientY, -0.75);
+  });
+
+  reducedMotion.addEventListener("change", reset);
+  finePointer.addEventListener("change", reset);
+  window.addEventListener("resize", reset);
+  window.addEventListener("pagehide", reset);
 }
 
 function setupHero(project, showreel) {
@@ -144,11 +235,6 @@ function setupHero(project, showreel) {
     }
 
     play.hidden = false;
-    frame.addEventListener("pointerenter", event => {
-      if (!video && finePointer.matches && !reducedMotion.matches && event.pointerType === "mouse") {
-        ripple(frame, cover, event);
-      }
-    });
     play.addEventListener("click", () => {
       if (video) return;
       status.hidden = true;
@@ -197,7 +283,7 @@ function setupGallery(projects) {
   const grid = $("#projects");
   let selectedModel;
 
-  function createCard(project) {
+  function createCard(project, headingTag = "h4") {
     const card = element("article", "project");
     card.dataset.project = project.id;
     const frame = element("div", "project-frame media-frame");
@@ -212,7 +298,7 @@ function setupGallery(projects) {
 
     const information = element("div", "project-content");
     const summary = element("div");
-    const heading = element("h4");
+    const heading = element(headingTag, "project-title");
     const title = element("a", "", project.title);
     title.href = mediaLink.href;
     heading.append(title);
@@ -225,6 +311,8 @@ function setupGallery(projects) {
 
     const attachPalette = filmPalette(card, project);
     const preview = project.preview && previewController(project, frame, controls, attachPalette);
+    const expansion = project.category === "Live Production" && project.extras?.length
+      ? addBroadcastExpansion(card, project, () => preview?.stop()) : null;
     let model;
     if (project.model) {
       card.classList.add("has-model");
@@ -232,24 +320,19 @@ function setupGallery(projects) {
         if (selectedModel !== model) selectedModel?.showCover();
         selectedModel = model;
       });
-      const link = element("a", "project-link", "View project ↗");
-      link.href = mediaLink.href;
-      information.append(link);
     }
+    const linkLabel = project.model ? "View project ↗" : project.film ? "Watch film ↗" : "View project ↗";
+    const link = element("a", "project-link", linkLabel);
+    link.href = mediaLink.href;
+    information.append(link);
 
     let hoverTimer;
     card.addEventListener("pointerenter", event => {
       if (!finePointer.matches || reducedMotion.matches || event.pointerType !== "mouse") return;
       if (preview) {
-        preview.start();
+        if (!expansion?.open) preview.start();
       } else {
         if (model && !frame.matches(".model-active")) hoverTimer = setTimeout(model.activate, 375);
-      }
-    });
-    frame.addEventListener("pointerenter", event => {
-      if (finePointer.matches && !reducedMotion.matches && event.pointerType === "mouse" &&
-          !frame.matches(".preview-active, .model-active")) {
-        ripple(frame, cover, event);
       }
     });
     card.addEventListener("pointerleave", event => {
@@ -265,6 +348,10 @@ function setupGallery(projects) {
         clearTimeout(hoverTimer);
         preview?.stop();
         model?.showCover();
+        if (expansion) {
+          expansion.open = false;
+          expansion.querySelector("video")?.pause();
+        }
       },
       stopPreview() {
         clearTimeout(hoverTimer);
@@ -273,8 +360,50 @@ function setupGallery(projects) {
     };
   }
 
-  const groups = workSections.flatMap(({ id, category, title }) => {
-    const cards = projects.filter(project => project.category === category).map(createCard);
+  function addModelCollection(parent, title, items) {
+    if (!items.length) return;
+    const collection = element("section", "model-collection");
+    const grid = element("div", "projects");
+    collection.append(element("h4", "collection-title", title), grid);
+    grid.append(...items.map(item => item.card));
+    parent.append(collection);
+  }
+
+  function addBroadcastExpansion(card, project, stopPreview) {
+    const details = element("details", "broadcast-expansion");
+    const summary = element("summary");
+    summary.append(element("span", "", "Explore stream graphics"),
+      element("span", "expansion-count", `${project.extras.length} elements`));
+    const body = element("div", "expansion-body");
+    details.append(summary, body);
+    card.append(details);
+    let picker;
+    details.addEventListener("toggle", () => {
+      if (!details.open) {
+        picker?.pause();
+        return;
+      }
+      stopPreview();
+      if (picker) return;
+      const options = element("div", "expansion-options");
+      options.setAttribute("role", "group");
+      options.setAttribute("aria-label", "Stream elements");
+      const stage = element("figure", "extra-stage");
+      const media = element("div", "extra-media");
+      const caption = element("figcaption");
+      stage.append(media, caption);
+      body.append(options, stage);
+      picker = createExamplePicker(project.extras, options, media, caption, true);
+      const firstExample = project.extras.findIndex(example => exampleKey(example) === "starting-soon");
+      picker.select(Math.max(0, firstExample));
+    });
+    return details;
+  }
+
+  const groups = workSections.flatMap(({ id, category, title, intro }) => {
+    const featuredId = "savorsphere-balance";
+    const cards = projects.filter(project => project.category === category)
+      .map(project => createCard(project, id === "3d" && project.id !== featuredId ? "h5" : "h4"));
     if (!cards.length) return [];
     const section = element("section", "ambient-stage project-group");
     section.dataset.theme = id;
@@ -282,19 +411,32 @@ function setupGallery(projects) {
     heading.id = `work-${id}-title`;
     section.setAttribute("aria-labelledby", heading.id);
     const inner = element("div", "wrap");
-    const projectGrid = element("div", "projects");
-    for (const [index, { card, project }] of cards.entries()) {
-      const rowPartner = cards[index % 2 ? index - 1 : index + 1];
-      let columns = 12;
-      if (rowPartner) {
-        const sameMedia = Boolean(project.model) === Boolean(rowPartner.project.model);
-        const wide = sameMedia ? index % 4 === 0 || index % 4 === 3 : !project.model;
-        columns = wide ? 7 : 5;
-      }
-      card.style.setProperty("--columns", columns);
-      projectGrid.append(card);
+    const header = element("header", "group-header");
+    header.append(heading, element("p", "group-intro", intro));
+    if (id === "3d") {
+      const mesh = element("img", "chapter-mesh");
+      mesh.src = "./assets/projects/medieval-knight/mesh-study.webp";
+      mesh.alt = "";
+      mesh.loading = "lazy";
+      header.prepend(mesh);
     }
-    inner.append(heading, projectGrid);
+    inner.append(header);
+    if (id === "3d") {
+      const featured = cards.find(({ project }) => project.id === featuredId);
+      if (featured) {
+        featured.card.classList.add("featured-model");
+        featured.card.querySelector(".project-title a").textContent = "Balance Arena";
+        featured.card.querySelector(".project-content p").textContent = `SavorSphere · ${featured.project.role}`;
+        inner.append(featured.card);
+      }
+      const isSavorSphere = ({ project }) => project.id.startsWith("savorsphere-");
+      addModelCollection(inner, "SavorSphere environments & assets", cards.filter(item => item !== featured && isSavorSphere(item)));
+      addModelCollection(inner, "More 3D work", cards.filter(item => !isSavorSphere(item)));
+    } else {
+      const projectGrid = element("div", id === "video" ? "film-program" : "broadcast-program");
+      projectGrid.append(...cards.map(({ card }) => card));
+      inner.append(projectGrid);
+    }
     section.append(inner);
     grid.append(section);
     return [{ section, category, cards }];
@@ -320,27 +462,20 @@ function setupGallery(projects) {
   finePointer.addEventListener("change", () => cards.forEach(card => card.stopPreview()));
 }
 
-function setupExtras(project) {
-  if (!project.extras?.length) return;
-  const section = $("#project-extras");
-  const options = section.querySelector(".extra-options");
-  const media = section.querySelector(".extra-media");
-  const caption = section.querySelector("figcaption");
-  section.hidden = false;
-  if (!project.film) $("#extras-title").textContent = "Graphics examples";
-
-  const buttons = project.extras.map(({ title }) => {
+function createExamplePicker(extras, options, media, caption, usePosters = false) {
+  const buttons = extras.map(({ title }) => {
     const button = element("button", "", title);
     button.type = "button";
     return button;
   });
 
+  const pause = () => media.querySelector("video")?.pause();
   function select(index) {
     if (buttons[index].getAttribute("aria-pressed") === "true") return;
-    media.querySelector("video")?.pause();
-    const { src, title } = project.extras[index];
+    pause();
+    const { src, title, thumbnail } = extras[index];
     const imageExample = /\.(avif|gif|jpe?g|png|webp)$/i.test(src);
-    const player = imageExample ? element("img") : nativeVideo(src, title);
+    const player = imageExample ? element("img") : nativeVideo(src, title, usePosters ? thumbnail : undefined);
     if (imageExample) {
       player.src = src;
       player.alt = title;
@@ -354,14 +489,29 @@ function setupExtras(project) {
 
   buttons.forEach((button, index) => button.addEventListener("click", () => select(index)));
   options.append(...buttons);
-  select(0);
+  return { select, pause };
+}
+
+function setupExtras(project) {
+  if (!project.extras?.length) return;
+  const section = $("#project-extras");
+  section.hidden = false;
+  if (!project.film) $("#extras-title").textContent = "Graphics examples";
+  const picker = createExamplePicker(project.extras, section.querySelector(".extra-options"),
+    section.querySelector(".extra-media"), section.querySelector("figcaption"));
+  const example = new URLSearchParams(location.search).get("example");
+  const chosen = project.extras.findIndex(item => exampleKey(item) === example);
+  picker.select(Math.max(0, chosen));
+  if (chosen >= 0 && location.hash === "#project-extras") {
+    requestAnimationFrame(() => section.scrollIntoView());
+  }
 }
 
 function setupProject(project, next) {
   const detail = $("#project-detail");
   const stage = $(".project-stage");
   stage.dataset.theme = workSections.find(section => section.category === project.category)?.id ?? "reel";
-  document.title = `${project.title} — ArtSau`;
+  document.title = `${project.title} — SauArt`;
   $("#project-title").textContent = project.title;
   $("#project-category").textContent = project.category;
   $("#project-role").textContent = project.role;
@@ -419,6 +569,7 @@ function setupProject(project, next) {
 }
 
 setupNavigation();
+setupSoftwareMarquee();
 setupMotion();
 
 try {
