@@ -355,12 +355,70 @@ async function applyMetallicRoughness(viewer, pbr, paths) {
 }
 
 export function modelController(project, frame, controls, status, onActivate) {
+  if (project.modelView) frame.classList.add("arena-frame");
   const slot = element("div", "model-slot");
   const toggle = element("button", "media-button", "Explore 3D");
+  const meshToggle = project.meshView ? element("button", "media-button", "Show mesh") : null;
+  const zoomButtons = [];
+  let heightControl;
+  let heightInput;
   toggle.type = "button";
   frame.querySelector(".cover").after(slot);
+  if (project.petals) {
+    const petals = element("div", "arena-petals");
+    petals.setAttribute("aria-hidden", "true");
+    for (let i = 0; i < 12; i++) {
+      const petal = element("span");
+      petal.style.setProperty("--start", `${(i * 37) % 100}%`);
+      petal.style.setProperty("--delay", `${-i * 1.37}s`);
+      petal.style.setProperty("--duration", `${8 + i % 5}s`);
+      petals.append(petal);
+    }
+    slot.append(petals);
+  }
   controls.append(toggle);
+  if (meshToggle) {
+    meshToggle.type = "button";
+    meshToggle.hidden = true;
+    controls.append(meshToggle);
+  }
   let viewer;
+  let meshMode = false;
+  const framingMargin = 6;
+  let baseFov = project.modelView?.fov;
+  function updateFramingZoom() {
+    viewer.fieldOfView = `${baseFov + framingMargin * Number(heightInput.value)}deg`;
+  }
+  function updateCameraTarget() {
+    const { target: [x, y, z], lift } = project.modelView;
+    viewer.cameraTarget = `${x}m ${y + lift * Number(heightInput.value)}m ${z}m`;
+    updateFramingZoom();
+  }
+  if (project.modelView) {
+    for (const [label, delta] of [["Zoom in", -3], ["Zoom out", 3]]) {
+      const button = element("button", "media-button", label);
+      button.type = "button";
+      button.hidden = true;
+      button.addEventListener("click", () => {
+        baseFov = Math.min(project.modelView.fov, Math.max(12, baseFov + delta));
+        updateFramingZoom();
+      });
+      controls.append(button);
+      zoomButtons.push(button);
+    }
+    heightControl = element("label", "arena-height");
+    heightControl.append(element("span", "", "Raise view ↓"));
+    heightInput = element("input");
+    heightInput.type = "range";
+    heightInput.min = "0";
+    heightInput.max = "1";
+    heightInput.step = "0.05";
+    heightInput.value = "0";
+    heightInput.addEventListener("input", updateCameraTarget);
+    heightControl.append(heightInput);
+    heightControl.hidden = true;
+    frame.append(heightControl);
+  }
 
   function reset() {
     viewer?.remove();
@@ -368,6 +426,10 @@ export function modelController(project, frame, controls, status, onActivate) {
     slot.classList.remove("is-ready");
     frame.classList.remove("model-active");
     toggle.textContent = "Explore 3D";
+    for (const button of zoomButtons) button.hidden = true;
+    if (heightControl) heightControl.hidden = true;
+    if (meshToggle) meshToggle.hidden = true;
+    meshMode = false;
   }
 
   async function activate() {
@@ -402,15 +464,51 @@ export function modelController(project, frame, controls, status, onActivate) {
       model.setAttribute("tone-mapping", "neutral");
       model.setAttribute("shadow-intensity", "0.6");
       if (project.modelFinish === "clay") model.setAttribute("camera-orbit", "18deg 68deg auto");
+      if (project.modelView) {
+        const { theta, phi, radius, fov, top, bottom } = project.modelView;
+        const orbit = (azimuth, polar, distance = radius) => `${azimuth}deg ${polar}deg ${distance}m`;
+        model.setAttribute("camera-orbit", orbit(theta, phi));
+        model.setAttribute("min-camera-orbit", orbit(theta - 18, top, radius * 0.75));
+        model.setAttribute("max-camera-orbit", orbit(theta + 18, bottom));
+        heightInput.value = "0";
+        baseFov = fov;
+        updateCameraTarget();
+        model.setAttribute("field-of-view", `${fov}deg`);
+        model.setAttribute("min-field-of-view", "12deg");
+        model.setAttribute("max-field-of-view", `${fov + framingMargin}deg`);
+        model.setAttribute("disable-pan", "");
+      }
+      if (project.modelEnvironment) {
+        model.setAttribute("skybox-image", project.modelEnvironment);
+        model.setAttribute("environment-image", project.modelLighting ?? project.modelEnvironment);
+      }
       model.addEventListener("load", async () => {
-        await applyModelFinish(model, project);
+        const showingMesh = meshMode;
+        if (!showingMesh) await applyModelFinish(model, project);
         if (model !== viewer) return;
         slot.classList.add("is-ready");
-        status.textContent = "Drag to rotate. Scroll or pinch to zoom.";
+        for (const button of zoomButtons) button.hidden = false;
+        if (heightControl) heightControl.hidden = false;
+        if (meshToggle) {
+          meshToggle.hidden = false;
+          meshToggle.disabled = false;
+          meshToggle.textContent = showingMesh ? "Material preview" : "Show mesh";
+          model.jumpCameraToGoal();
+        }
+        status.textContent = showingMesh ? "Mesh view · original polygon edges." :
+          project.modelView ? "Drag the model to rotate. Pull the Raise view slider down to see higher." :
+          "Drag to rotate. Scroll or pinch to zoom.";
         status.hidden = false;
         toggle.textContent = "Show cover";
-      }, { once: true });
-      model.addEventListener("error", unavailable);
+      });
+      model.addEventListener("error", () => {
+        if (model === viewer && meshMode) {
+          meshMode = false;
+          model.src = project.model;
+        } else {
+          unavailable();
+        }
+      });
       model.setAttribute("src", project.model);
       slot.append(model);
     } catch {
@@ -426,6 +524,16 @@ export function modelController(project, frame, controls, status, onActivate) {
   toggle.addEventListener("click", () => {
     if (viewer) showCover();
     else activate();
+  });
+  meshToggle?.addEventListener("click", () => {
+    const { theta, phi, radius } = viewer.getCameraOrbit();
+    const { x, y, z } = viewer.getCameraTarget();
+    viewer.cameraOrbit = `${theta}rad ${phi}rad ${radius}m`;
+    viewer.cameraTarget = `${x}m ${y}m ${z}m`;
+    viewer.fieldOfView = `${viewer.getFieldOfView()}deg`;
+    meshToggle.disabled = true;
+    meshMode = !meshMode;
+    viewer.src = meshMode ? project.meshView : project.model;
   });
   return { activate, showCover };
 }

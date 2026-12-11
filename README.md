@@ -27,6 +27,10 @@ Serveris palaiko vaizdo failų užklausas dalimis, todėl naršyklė gali persuk
 
 ### 3D modelių tekstūros
 
+Riterio ir kardo `meshView` nurodo atskirą GLB su originaliomis „Blender“ poligonų briaunomis ir neutralia medžiaga. Peržiūroje **Show mesh** atidaro tinklą, o **Material preview** grąžina tekstūras.
+
+Riterio ir kardo tekstūros svetainės peržiūrai įterptos į `model.glb`. Atnaujindamas šiuos GLB naudok 2048 × 2048 spalvos ir normalės tekstūras bei 1024 × 1024 sujungtą žemėlapį. Jo R kanale laikyk aplinkos šešėliavimą (jei jo nėra, naudok baltą), G kanale šiurkštumą, B kanale metalumą. Originalūs PNG failai skirti pakartotiniam eksportui.
+
 Jeigu modelis turi kelis medžiagų sluoksnius ar medžiagas, eksportuok iš „Blender“ į **glTF Binary (.glb)** su įterptomis tekstūromis ir pakeisk projekto `model.glb`. Lenkto paviršiaus šešėliavimui prieš eksportą gali naudoti **Shade Auto Smooth** arba **Shade Smooth by Angle**, priklausomai nuo „Blender“ versijos.
 Eksportavęs modelį su savo medžiagomis, iš jo įrašo pašalink numatytąją `"modelFinish": "clay"` peržiūros parinktį, jei ji nurodyta.
 
@@ -40,5 +44,7 @@ Vienos medžiagos modeliui PNG, JPG ar WEBP tekstūras galima laikyti jo projekt
 ```
 
 `modelTextures` taip pat priima `metallic`, `roughness` ir `occlusion` žemėlapius. Arenose `modelMaterials` susieja kiekvieną GLB medžiagą pagal jos pavadinimą su atitinkamu `baseColor` failu. Keliuose išlaikyk tikslų aplankų raidžių dydį, pvz. `Textures` ir `textures`.
+
+Trijų „SavorSphere“ arenų tekstūros įterptos į GLB. Jų `modelView` reikšmės faile `data/projects.json` atitinka `ARENOS.blend` kameras: `Camera` boksui, `Camera.002` balanso arenai ir `Camera.001` sumo arenai. Peržiūroje palik fiksuotą kameros taikinį. Priartinimas ribojamas pagal atstumą ir matymo kampą, horizontalus sukimas ribojamas iki ±18°, o vertikalų diapazoną kiekvienai arenai nustato top ir bottom. Atnaujindamas viršelį naudok tą patį rakursą. Eksportuodamas sumo areną pritaikyk `flat` objekto „Mirror“ modifikatorių. Bokso ir balanso fono dangų nustato `modelEnvironment`. Atskiras `modelLighting` leidžia apšviesti modelį nepriklausomai nuo dangaus. Balanso žiedlapius įjungia `petals`.
 
 Išsaugojęs pakeitimus, per GitHub Desktop paspausk **Commit to main → Push origin**. GitHub Pages paskelbs naują versiją.
