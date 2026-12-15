@@ -163,7 +163,50 @@ function saveAudio() {
   }
 }
 
+function streamPreview(project, frame, controls) {
+  const video=nativeVideo(project.preview, project.title, project.cover);
+  video.controls=false;
+  video.loop=video.muted=true;
+  video.preload="none";
+  video.hidden=true;
+  frame.prepend(video);
+  const toggle=element("button","media-button","Play preview");
+  toggle.type="button";
+  controls.append(toggle);
+  let visible=false, paused=false;
+  const stop=()=>video.pause();
+  const start=()=>video.play().catch(()=>{ toggle.textContent="Play preview"; });
+  video.onplaying=()=>{
+    video.hidden=false;
+    toggle.textContent="Pause preview";
+  };
+  video.onpause=()=>{ toggle.textContent=video.currentTime?"Resume preview":"Play preview"; };
+  toggle.onclick=()=>{
+    paused=!video.paused;
+    if(paused) stop();
+    else start();
+  };
+  const sync=()=>{
+    const blocked=frame.closest("[inert], [hidden]") || frame.parentElement.querySelector("details[open]");
+    if(!visible || blocked || document.hidden) stop();
+    else if(!paused && !reducedMotion.matches && !activePlayer) start();
+  };
+  new IntersectionObserver(([entry])=>{
+    visible=entry.intersectionRatio>=.3;
+    sync();
+  },{threshold:[0,.3]}).observe(frame);
+  // The sticky player is in the viewport even while the camera covers it.
+  queueMicrotask(()=>{
+    const observer=new MutationObserver(sync);
+    observer.observe(frame.closest(".wrap"),{attributes:true,attributeFilter:["inert"]});
+    frame.parentElement.querySelector("details")?.addEventListener("toggle",sync);
+  });
+  document.addEventListener("visibilitychange",sync);
+  return {start,stop};
+}
+
 export function previewController(project, frame, controls, attachPalette) {
+  if(project.id==="livestream-graphics") return streamPreview(project,frame,controls);
   const toggle = element("button", "media-button", "Play preview");
   const sound = element("button", "media-button");
   const volumeControl = element("label", "volume-control");
@@ -189,6 +232,7 @@ export function previewController(project, frame, controls, attachPalette) {
   function start() {
     if (session || document.hidden) return;
     const video = element("video");
+    if (project.preview === project.film && project.cover) video.poster = project.cover;
     video.src = project.preview;
     video.loop = video.playsInline = true;
     video.volume = audio.volume;

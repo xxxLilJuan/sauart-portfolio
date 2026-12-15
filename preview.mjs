@@ -8,6 +8,7 @@ const root = fileURLToPath(new URL(".", import.meta.url));
 const port = Number(process.argv[2] ?? 8000);
 const host = "127.0.0.1";
 const types = {
+  ".avif": "image/avif",
   ".css": "text/css; charset=utf-8",
   ".glb": "model/gltf-binary",
   ".html": "text/html; charset=utf-8",
@@ -15,6 +16,7 @@ const types = {
   ".jpg": "image/jpeg",
   ".js": "text/javascript; charset=utf-8",
   ".json": "application/json",
+  ".mp3": "audio/mpeg",
   ".mp4": "video/mp4",
   ".png": "image/png",
   ".svg": "image/svg+xml",

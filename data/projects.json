@@ -156,51 +156,54 @@
     "title": "Livestream Graphics",
     "category": "Live Production",
     "role": "Motion graphics",
-    "cover": "./assets/projects/livestream-graphics/cover.webp",
-    "preview": "./assets/projects/livestream-graphics/preview.mp4",
+    "cover": "./assets/projects/livestream-graphics/hd/program.webp",
+    "preview": "./assets/projects/livestream-graphics/hd/program.mp4",
+    "film": "./assets/projects/livestream-graphics/hd/program.mp4",
     "extras": [
       {
-        "title": "Ending Soon",
-        "src": "./assets/projects/livestream-graphics/ending-soon.mp4"
-      },
-      {
-        "title": "Name Card Nothing",
-        "src": "./assets/projects/livestream-graphics/name-card-nothing.mp4"
-      },
-      {
-        "title": "Name Card",
-        "src": "./assets/projects/livestream-graphics/name-card.mp4",
-        "thumbnail": "./assets/projects/livestream-graphics/name-card-still.webp"
-      },
-      {
-        "title": "Pip 1",
-        "src": "./assets/projects/livestream-graphics/pip-1.mp4"
-      },
-      {
-        "title": "Pip 2",
-        "src": "./assets/projects/livestream-graphics/pip-2.mp4"
-      },
-      {
-        "title": "Pip Camera",
-        "src": "./assets/projects/livestream-graphics/pip-camera.webp"
-      },
-      {
         "title": "Starting Soon",
-        "src": "./assets/projects/livestream-graphics/starting-soon.mp4",
-        "thumbnail": "./assets/projects/livestream-graphics/starting-soon-still.webp"
+        "src": "./assets/projects/livestream-graphics/hd/starting-soon.mp4",
+        "thumbnail": "./assets/projects/livestream-graphics/hd/starting-soon.webp"
       },
       {
-        "title": "Stinger",
+        "title": "Scene Transition",
         "src": "./assets/projects/livestream-graphics/stinger.mp4",
-        "thumbnail": "./assets/projects/livestream-graphics/stinger-still.webp"
+        "thumbnail": "./assets/projects/livestream-graphics/hd/stinger.webp"
       },
       {
-        "title": "Subcount",
-        "src": "./assets/projects/livestream-graphics/subcount.mp4"
+        "title": "Single-Source Layout",
+        "src": "./assets/projects/livestream-graphics/hd/pip-1.mp4",
+        "thumbnail": "./assets/projects/livestream-graphics/hd/pip-1.webp"
       },
       {
-        "title": "Titlecard",
-        "src": "./assets/projects/livestream-graphics/titlecard.mp4"
+        "title": "Split-Screen Layout",
+        "src": "./assets/projects/livestream-graphics/hd/pip-2.mp4",
+        "thumbnail": "./assets/projects/livestream-graphics/hd/pip-2.webp"
+      },
+      {
+        "title": "Webcam & Activity Feed",
+        "src": "./assets/projects/livestream-graphics/hd/pip-camera.mp4",
+        "thumbnail": "./assets/projects/livestream-graphics/hd/pip-camera.webp"
+      },
+      {
+        "title": "Name & Role",
+        "src": "./assets/projects/livestream-graphics/hd/name-card-nothing.mp4",
+        "thumbnail": "./assets/projects/livestream-graphics/hd/name-card-nothing.webp"
+      },
+      {
+        "title": "Subscriber Goal",
+        "src": "./assets/projects/livestream-graphics/hd/subcount.mp4",
+        "thumbnail": "./assets/projects/livestream-graphics/hd/subcount.webp"
+      },
+      {
+        "title": "New Subscriber Alert",
+        "src": "./assets/projects/livestream-graphics/hd/titlecard.mp4",
+        "thumbnail": "./assets/projects/livestream-graphics/hd/titlecard.webp"
+      },
+      {
+        "title": "Ending Soon",
+        "src": "./assets/projects/livestream-graphics/hd/ending-soon.mp4",
+        "thumbnail": "./assets/projects/livestream-graphics/hd/ending-soon.webp"
       }
     ],
     "previewHasSound": false
