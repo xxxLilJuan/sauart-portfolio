@@ -424,6 +424,7 @@ export function modelController(project, frame, controls, status, onActivate) {
   toggle.type = "button";
   frame.querySelector(".cover").after(slot);
   if (project.petals) {
+    slot.classList.add("sakura-sky");
     const petals = element("div", "arena-petals");
     petals.setAttribute("aria-hidden", "true");
     for (let i = 0; i < 12; i++) {
@@ -480,6 +481,7 @@ export function modelController(project, frame, controls, status, onActivate) {
   }
 
   function reset() {
+    frame.dispatchEvent(new Event("modelreset"));
     viewer?.remove();
     viewer = undefined;
     slot.classList.remove("is-ready");
@@ -491,9 +493,9 @@ export function modelController(project, frame, controls, status, onActivate) {
     meshMode = false;
   }
 
-  async function activate() {
+  async function activate(preload=false) {
     if (viewer) return;
-    onActivate?.();
+    if(preload!==true) onActivate?.();
     status.hidden = true;
     const model = element("model-viewer");
     viewer = model;
@@ -537,7 +539,7 @@ export function modelController(project, frame, controls, status, onActivate) {
         model.setAttribute("disable-pan", "");
       }
       if (project.modelEnvironment) {
-        model.setAttribute("skybox-image", project.modelEnvironment);
+        if (!project.petals) model.setAttribute("skybox-image", project.modelEnvironment);
         model.setAttribute("environment-image", project.modelLighting ?? project.modelEnvironment);
       }
       model.addEventListener("load", async () => {
@@ -545,6 +547,7 @@ export function modelController(project, frame, controls, status, onActivate) {
         if (!showingMesh) await applyModelFinish(model, project);
         if (model !== viewer) return;
         slot.classList.add("is-ready");
+        frame.dispatchEvent(new Event("modelready"));
         for (const button of zoomButtons) button.hidden = false;
         if (heightControl) heightControl.hidden = false;
         if (meshToggle) {

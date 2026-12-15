@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMin slice">
+ <defs>
+  <linearGradient id="light" x2="0" y2="1">
+   <stop stop-color="#fffcf0"/><stop offset=".56" stop-color="#ffd8dc"/><stop offset="1" stop-color="#eb99ba"/>
+  </linearGradient>
+  <g id="cloud">
+   <path fill="url(#light)" d="M0 158Q22 133 74 134Q84 98 125 110Q133 60 196 65C220 -18 330 -18 358 63Q402 46 424 99Q492 78 514 131Q565 133 588 150Q482 169 339 159L238 170Z"/>
+   <path fill="#fff7df" d="M128 111Q135 57 196 65C220 -18 330 -18 358 63Q401 45 423 99Q399 62 352 80C326 14 238 8 202 86Q163 69 128 111"/>
+   <path fill="#dd87b4" opacity=".58" d="M0 158L119 144Q153 114 197 132Q245 97 279 119Q339 78 382 132Q442 113 464 142L588 150L414 166L240 172Z"/>
+   <path fill="#ffdfdf" d="M68 184L237 176L408 181ZM390 194L475 187L546 190Z"/>
+  </g>
+ </defs>
+ <g opacity=".66">
+  <use href="#cloud" transform="translate(270 242) scale(.57)"/>
+  <use href="#cloud" transform="translate(1200 240) scale(-.84 .74)"/>
+  <use href="#cloud" transform="translate(1510 333) scale(.54)"/>
+ </g>
+ <use href="#cloud" transform="translate(-175 27) scale(1.33 1.15)"/>
+ <use href="#cloud" transform="translate(1740 -10) scale(-1.22 1.23)"/>
+ <use href="#cloud" transform="translate(775 92) scale(-.39 .31)"/>
+ <use href="#cloud" transform="translate(900 201) scale(.23 .18)"/>
+ <use href="#cloud" transform="translate(1220 262) scale(1.07 .91)"/>
+ <use href="#cloud" transform="translate(410 320) scale(-1 .86)"/>
+</svg>

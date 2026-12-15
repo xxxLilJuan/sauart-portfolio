@@ -3,9 +3,12 @@ import {
   playFilm, previewController, reducedMotion
 } from "./media.js";
 
+import { arenaIntro } from "./arena-intro.js";
+import { modelingIntro } from "./modeling-intro.js";
 const projectOrder = [
+  "medieval-knight", "medieval-sword",
   "savorsphere-balance", "savorsphere-arena", "savorsphere-sumo", "savorsphere-food",
-  "emotions-lighting", "medieval-knight", "medieval-sword", "minions-scene",
+  "emotions-lighting", "minions-scene",
   "nature-edit-01", "nature-edit-02",
   "livestream-graphics"
 ];
@@ -13,7 +16,7 @@ const descriptions = {
   "savorsphere-food": "A selection of textured objects made for SavorSphere."
 };
 const workSections = [
-  { category: "3D", id: "3d", title: "3D & lighting", intro: "Game environments, textured props and studies in character and light." },
+  { category: "3D", id: "3d", title: "3D Modeling" },
   { category: "Video Editing", id: "video", title: "Filming & Editing", intro: "A selection of films shot and edited by Artūras Saulis." },
   { category: "Live Production", id: "live", title: "Live production", intro: "Motion graphics for different moments in a livestream, from the opening slate to transitions and on-screen names." }
 ];
@@ -1277,6 +1280,7 @@ function setupGallery(projects) {
 
     return {
       card,
+      model,
       project,
       stop() {
         clearTimeout(hoverTimer);
@@ -1335,9 +1339,9 @@ function setupGallery(projects) {
   }
 
   const groups = workSections.flatMap(({ id, category, title, intro }) => {
-    const featuredId = "savorsphere-balance";
+    const featured = ["medieval-knight","medieval-sword"];
     const cards = projects.filter(project => project.category === category)
-      .map(project => createCard(project, id === "3d" && project.id !== featuredId ? "h5" : "h4"));
+      .map(project => createCard(project, id === "3d" && !featured.includes(project.id) ? "h5" : "h4"));
     if (!cards.length) return [];
     const section = element("section", "ambient-stage project-group");
     section.dataset.theme = id;
@@ -1346,27 +1350,17 @@ function setupGallery(projects) {
     section.setAttribute("aria-labelledby", heading.id);
     const inner = element("div", "wrap");
     const header = element("header", "group-header");
-    header.append(heading, element("p", "group-intro", intro));
     if (id === "3d") {
-      const mesh = element("img", "chapter-mesh");
-      mesh.src = "./assets/projects/medieval-knight/mesh-study.webp";
-      mesh.alt = "";
-      mesh.loading = "lazy";
-      header.prepend(mesh);
-    }
-    inner.append(header);
-    if (id === "3d") {
-      const featured = cards.find(({ project }) => project.id === featuredId);
-      if (featured) {
-        featured.card.classList.add("featured-model");
-        featured.card.querySelector(".project-title a").textContent = "Balance Arena";
-        featured.card.querySelector(".project-content p").textContent = `SavorSphere · ${featured.project.role}`;
-        inner.append(featured.card);
-      }
+      const heroes=cards.filter(({project})=>featured.includes(project.id));
+      inner.append(modelingIntro(heading,heroes,()=>navigatingPastWork));
       const isSavorSphere = ({ project }) => project.id.startsWith("savorsphere-");
-      addModelCollection(inner, "SavorSphere environments & assets", cards.filter(item => item !== featured && isSavorSphere(item)));
-      addModelCollection(inner, "More 3D work", cards.filter(item => !isSavorSphere(item)));
+      const savor=cards.filter(isSavorSphere);
+      inner.append(arenaIntro(savor.filter(item=>item.project.modelView),()=>navigatingPastWork));
+      addModelCollection(inner, "SavorSphere · Food collection", savor.filter(item=>!item.project.modelView));
+      addModelCollection(inner, "Animation & lighting", cards.filter(item=>!isSavorSphere(item)&&!heroes.includes(item)));
     } else {
+      header.append(heading, element("p", "group-intro", intro));
+      inner.append(header);
       if (id === "video") setupReel(inner, cards);
       const projectGrid = element("div", id === "video" ? "film-program" : "broadcast-program");
       projectGrid.append(...cards.map(({ card }) => card));
@@ -1386,8 +1380,8 @@ function setupGallery(projects) {
     for (const { section, category, cards: items } of groups) {
       const matches = button.dataset.filter === "all" || button.dataset.filter === category;
       if (matches) total += items.length;
-      else items.forEach(item => item.stop());
       section.hidden = !matches;
+      if (!matches) items.forEach(item => item.stop());
     }
     updateEntrance?.(button.dataset.filter==="Video Editing");
     updateCamera();
