@@ -34,7 +34,7 @@
     "category": "3D",
     "role": "Character model",
     "cover": "./assets/projects/medieval-knight/cover.webp",
-    "model": "./assets/projects/medieval-knight/model.glb",
+    "model": "./assets/projects/medieval-knight/web.glb",
     "previewHasSound": false,
     "meshView": "./assets/projects/medieval-knight/mesh.glb"
   },
@@ -65,7 +65,7 @@
     "role": "Game environment",
     "cover": "./assets/projects/savorsphere-arena/savorsphere-arena/cover.webp",
     "model": "./assets/projects/savorsphere-arena/savorsphere-arena/model.glb",
-    "meshView": "./assets/projects/savorsphere-arena/savorsphere-arena/mesh.glb",
+    "meshView": "./assets/projects/savorsphere-arena/savorsphere-arena/mesh.glb?v=quads2",
     "modelView": {
       "theta": 15.0633,
       "phi": 83.4375,
@@ -88,7 +88,7 @@
     "category": "3D",
     "role": "Game environment",
     "cover": "./assets/projects/savorsphere-arena/savorsphere-balance/cover.webp",
-    "model": "./assets/projects/savorsphere-arena/savorsphere-balance/model.glb",
+    "model": "./assets/projects/savorsphere-arena/savorsphere-balance/web.glb",
     "meshView": "./assets/projects/savorsphere-arena/savorsphere-balance/mesh.glb",
     "modelView": {
       "theta": 11.4386,
@@ -114,8 +114,8 @@
     "category": "3D",
     "role": "Game environment",
     "cover": "./assets/projects/savorsphere-arena/savorsphere-sumo/cover.webp",
-    "model": "./assets/projects/savorsphere-arena/savorsphere-sumo/model.glb",
-    "meshView": "./assets/projects/savorsphere-arena/savorsphere-sumo/mesh.glb",
+    "model": "./assets/projects/savorsphere-arena/savorsphere-sumo/web.glb",
+    "meshView": "./assets/projects/savorsphere-arena/savorsphere-sumo/mesh.glb?v=quads2",
     "modelView": {
       "theta": -24.2998,
       "phi": 80.1391,
@@ -137,8 +137,8 @@
     "category": "3D",
     "role": "Game assets",
     "cover": "./assets/projects/savorsphere-food/cover.webp",
-    "model": "./assets/projects/savorsphere-food/model.glb",
-    "meshView": "./assets/projects/savorsphere-food/mesh.glb",
+    "model": "./assets/projects/savorsphere-food/web.glb",
+    "meshView": "./assets/projects/savorsphere-food/mesh.glb?v=quads2",
     "previewHasSound": false
   },
   {
@@ -147,7 +147,7 @@
     "category": "3D",
     "role": "Prop model",
     "cover": "./assets/projects/medieval-sword/cover.webp",
-    "model": "./assets/projects/medieval-sword/model.glb",
+    "model": "./assets/projects/medieval-sword/web.glb",
     "previewHasSound": false,
     "meshView": "./assets/projects/medieval-sword/mesh.glb"
   },

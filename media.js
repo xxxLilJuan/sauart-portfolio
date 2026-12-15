@@ -271,6 +271,20 @@ export function previewController(project, frame, controls, attachPalette) {
 }
 
 let viewerLibrary;
+function loadViewer() {
+  return viewerLibrary ??= import("./vendor/model-viewer/dist/model-viewer.min.js").catch(error => {
+    viewerLibrary = undefined;
+    throw error;
+  });
+}
+
+const nearbyModels = "IntersectionObserver" in window && !navigator.connection?.saveData
+  ? new IntersectionObserver(entries => {
+      if (!entries.some(entry => entry.isIntersecting)) return;
+      nearbyModels.disconnect();
+      loadViewer().catch(() => {});
+    }, { rootMargin: "600px" })
+  : null;
 let webGLAvailable = false;
 
 function supportsWebGL() {
@@ -355,6 +369,7 @@ async function applyMetallicRoughness(viewer, pbr, paths) {
 }
 
 export function modelController(project, frame, controls, status, onActivate) {
+  if (!viewerLibrary) nearbyModels?.observe(frame);
   if (project.modelView) frame.classList.add("arena-frame");
   const slot = element("div", "model-slot");
   const toggle = element("button", "media-button", "Explore 3D");
@@ -453,8 +468,7 @@ export function modelController(project, frame, controls, status, onActivate) {
         unavailable();
         return;
       }
-      viewerLibrary ??= import("./vendor/model-viewer/dist/model-viewer.min.js");
-      await viewerLibrary;
+      await loadViewer();
       if (model !== viewer) return;
       model.setAttribute("alt", `Interactive model of ${project.title}`);
       model.setAttribute("camera-controls", "");
@@ -495,7 +509,7 @@ export function modelController(project, frame, controls, status, onActivate) {
           meshToggle.textContent = showingMesh ? "Material preview" : "Show mesh";
           model.jumpCameraToGoal();
         }
-        status.textContent = showingMesh ? "Mesh view · original polygon edges." :
+        status.textContent = showingMesh ? "Mesh view · polygon edges." :
           project.modelView ? "Drag the model to rotate. Pull the Raise view slider down to see higher." :
           "Drag to rotate. Scroll or pinch to zoom.";
         status.hidden = false;

@@ -42,7 +42,8 @@ createServer(async (request, response) => {
     const headers = {
       "Content-Type": types[extname(file)] ?? "application/octet-stream",
       "Accept-Ranges": "bytes",
-      "Cache-Control": "no-store"
+      "Cache-Control": /\.(glb|hdr)$|model-viewer\.min\.js$/i.test(file)
+        ? "private, max-age=300" : "no-store"
     };
     const range = request.headers.range?.match(/^bytes=(\d*)-(\d*)$/);
     let start = 0;

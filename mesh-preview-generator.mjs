@@ -24,72 +24,67 @@ function parseGlb(bytes) {
   return { json, binary };
 }
 
-function readIndex(json, binary, accessorIndex) {
-  const accessor = json.accessors[accessorIndex];
+
+const topology = JSON.parse(await readFile("source-edges.json", "utf8"));
+function originalEdges(json, binary, position, name) {
+  const [vertices, edges] = topology[name];
+  const accessor = json.accessors[position];
   const view = json.bufferViews[accessor.bufferView];
-  const offset = (view.byteOffset ?? 0) + (accessor.byteOffset ?? 0);
-  const stride = view.byteStride ?? ({ 5121: 1, 5123: 2, 5125: 4 })[accessor.componentType];
-  const read = ({ 5121: "readUInt8", 5123: "readUInt16LE", 5125: "readUInt32LE" })[accessor.componentType];
-  if (!read) throw new Error(`Unsupported index type ${accessor.componentType}`);
-  return Array.from({ length: accessor.count }, (_, i) => binary[read](offset + i * stride));
-}
-
-function trianglesFrom(indices, mode) {
-  const triangles = [];
-  if (mode === 4) {
-    for (let i = 0; i + 2 < indices.length; i += 3) triangles.push([indices[i], indices[i + 1], indices[i + 2]]);
-  } else if (mode === 5) {
-    for (let i = 0; i + 2 < indices.length; i++) {
-      triangles.push(i % 2
-        ? [indices[i + 1], indices[i], indices[i + 2]]
-        : [indices[i], indices[i + 1], indices[i + 2]]);
-    }
-  } else if (mode === 6) {
-    for (let i = 1; i + 1 < indices.length; i++) triangles.push([indices[0], indices[i], indices[i + 1]]);
+  const key = point => point.map(x => Math.round(x * 100000)).join(",");
+  const lookup = new Map();
+  for (let i = 0; i < accessor.count; i++) {
+    const start = view.byteOffset + (accessor.byteOffset ?? 0) + i * (view.byteStride ?? 12);
+    lookup.set(key([0,4,8].map(d => binary.readFloatLE(start+d))), i);
   }
-  return triangles;
-}
-
-function makeLineIndices(triangles) {
-  const edges = new Set();
-  const result = [];
-  for (const [a, b, c] of triangles) {
-    for (const [from, to] of [[a, b], [b, c], [c, a]]) {
-      if (from === to) continue;
-      const lo = Math.min(from, to);
-      const hi = Math.max(from, to);
-      const key = `${lo}:${hi}`;
-      if (edges.has(key)) continue;
-      edges.add(key);
-      result.push(from, to);
-    }
-  }
-  return result;
+  const ids = vertices.map(v => lookup.get(key(name === "Arena2Grass" ? v.map(x => x*5) : v)));
+  const lines = edges.filter(([a,b]) => ids[a] !== undefined && ids[b] !== undefined);
+  if (lines.length !== edges.length) throw new Error("Unmatched Blender edges: " + name);
+  return lines.flatMap(([a,b]) => [ids[a],ids[b]]);
 }
 
 function makeMeshPreview(json, originalBinary) {
+  // Keep geometry and instance transforms, omit embedded texture data.
+  const images = new Set(json.images.map(image => image.bufferView));
+  const mapping = new Map();
+  const parts = [];
+  let offset = 0;
+  json.bufferViews = json.bufferViews.filter((view, index) => {
+    if (images.has(index)) return false;
+    mapping.set(index, mapping.size);
+    const start = view.byteOffset ?? 0;
+    const padding = (4 - view.byteLength % 4) % 4;
+    parts.push(originalBinary.subarray(start, start + view.byteLength), Buffer.alloc(padding));
+    view.byteOffset = offset;
+    offset += view.byteLength + padding;
+    return true;
+  });
+  originalBinary = Buffer.concat(parts);
+  for (const accessor of json.accessors) accessor.bufferView = mapping.get(accessor.bufferView);
+  for (const key of ["images", "textures", "samplers"]) delete json[key];
+  json.materials = [];
   const chunks = [originalBinary];
   let binaryLength = originalBinary.length;
-  const appendIndices = values => {
+  const appendIndices = (values, positions = false) => {
     const padding = (4 - binaryLength % 4) % 4;
     if (padding) {
       chunks.push(Buffer.alloc(padding));
       binaryLength += padding;
     }
     const offset = binaryLength;
-    const buffer = Buffer.alloc(values.length * 4);
-    values.forEach((value, i) => buffer.writeUInt32LE(value, i * 4));
+    const size = positions || values.some(i => i >= 65535) ? 4 : 2;
+    const buffer = Buffer.alloc(values.length * size);
+    values.forEach((value, i) => positions ? buffer.writeFloatLE(value, i * size)
+      : buffer.writeUIntLE(value, i * size, size));
     chunks.push(buffer);
     binaryLength += buffer.length;
     const bufferView = json.bufferViews.length;
-    json.bufferViews.push({ buffer: 0, byteOffset: offset, byteLength: buffer.length, target: 34963 });
+    json.bufferViews.push({ buffer: 0, byteOffset: offset, byteLength: buffer.length, target: positions ? 34962 : 34963 });
     const accessor = json.accessors.length;
     json.accessors.push({
       bufferView,
-      componentType: 5125,
-      count: values.length,
-      type: "SCALAR",
-      ...(values.length ? { min: [Math.min(...values)], max: [Math.max(...values)] } : {})
+      componentType: positions ? 5126 : size === 2 ? 5123 : 5125,
+      count: values.length / (positions ? 3 : 1),
+      type: positions ? "VEC3" : "SCALAR"
     });
     return accessor;
   };
@@ -107,16 +102,42 @@ function makeMeshPreview(json, originalBinary) {
   });
 
   let edgeCount = 0;
-  for (const mesh of json.meshes) {
+  const treeEdges = new Map();
+  for (const [index, mesh] of json.meshes.entries()) {
     const additions = [];
     for (const primitive of mesh.primitives) {
       const position = primitive.attributes?.POSITION;
       if (position === undefined) continue;
-      const count = json.accessors[position].count;
-      const indices = primitive.indices === undefined
-        ? Array.from({ length: count }, (_, i) => i)
-        : readIndex(json, Buffer.concat(chunks), primitive.indices);
-      const edges = makeLineIndices(trianglesFrom(indices, primitive.mode ?? 4));
+      const name = json.nodes.find(node => node.mesh === index).name;
+      if (topology[name]?.quads) {
+        const {points, quads} = topology[name];
+        const pos = appendIndices(points.flat(), true);
+        for (const bound of ["min", "max"]) {
+          json.accessors[pos][bound] = [0,1,2].map(axis => Math[bound](...points.map(p => p[axis])));
+        }
+        const lines = new Map();
+        for (const quad of quads) {
+          quad.forEach((a,i) => {
+            const b = quad[(i+1)%4];
+            lines.set(Math.min(a,b)*points.length + Math.max(a,b), [a,b]);
+          });
+        }
+        // Only the solid fill needs triangles. Draw the four perimeter edges separately.
+        primitive.attributes = {POSITION: pos};
+        primitive.indices = appendIndices(quads.flatMap(([a,b,c,d]) => [a,b,c,a,c,d]));
+        primitive.material = neutral;
+        additions.push({attributes: {POSITION: pos}, indices: appendIndices([...lines.values()].flat()),
+          material: edgeMaterial, mode: 1});
+        edgeCount += lines.size;
+        continue;
+      }
+      const edges = name.endsWith(" distant instances")
+        ? treeEdges.get(name.split(" ")[0]).filter(i => i < json.accessors[position].count)
+        : originalEdges(json, originalBinary, position, name);
+      if (["GreenTrees", "Sakuras"].includes(name)) {
+        // Distant copies use the same vertex order as the first tree.
+        treeEdges.set(name, edges);
+      }
       if (!edges.length) continue;
       primitive.material = neutral;
       const edgeAccessor = appendIndices(edges);
@@ -155,5 +176,5 @@ for (const source of sources) {
   const { binary: preview, edgeCount } = makeMeshPreview(json, binary);
   const destination = source.replace(/model\.glb$/, "mesh.glb");
   await writeFile(destination, packGlb(json, preview));
-  console.log(`${destination}: ${edgeCount.toLocaleString()} edges`);
+  console.log(destination, edgeCount, preview.length);
 }
