@@ -3,10 +3,18 @@ let playing=null;
 export function stageClock(track,stage,duration,queue,skip){
   let start=null,finished=false,previousTop;
   const short=matchMedia('(max-height:520px), (prefers-reduced-motion:reduce)');
+  track.classList.add('sequence-pending');
   function hold(event){
+    if(event.deltaY<0){finish();return;}
     if(event.cancelable && !event.ctrlKey && (event.touches?.length??1)===1)event.preventDefault();
   }
   function finish(){
+    // Keep only the distance already travelled inside the sticky section.
+    // The following content comes up to meet it without moving the viewport.
+    const top=parseFloat(getComputedStyle(stage).top)||0;
+    const distance=Math.max(0,top-track.getBoundingClientRect().top);
+    track.style.setProperty('--coast',Math.min(distance,innerHeight)+'px');
+    track.classList.remove('sequence-pending');
     if(playing===finish) playing=null;
     window.removeEventListener('wheel',hold);
     window.removeEventListener('touchmove',hold);
@@ -33,8 +41,8 @@ export function stageClock(track,stage,duration,queue,skip){
     if(playing && playing!==finish)return 0;
     if(start===null){
       if(offset>1)return 0;
-      if(!fromAbove || offset < -rect.height){
-        finished=true;
+      if(!fromAbove || offset < -innerHeight){
+        finish();
         return 1;
       }
       playing=finish;
@@ -44,7 +52,7 @@ export function stageClock(track,stage,duration,queue,skip){
       setTimeout(()=>{if(playing===finish)finish();},duration+500);
       start=performance.now();
     }
-    if(Math.abs(offset)>1)scrollBy({top:offset,behavior:'instant'});
+    if(offset>2){finish();return 1;}
     const progress=(performance.now()-start)/duration;
     if(progress>=1){finish();return 1;}
     queue();

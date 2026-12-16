@@ -8,6 +8,16 @@
   <title>SauArt — Artūras Saulis</title>
   <link rel="icon" href="./favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="./style.css">
+  <script>
+    if ((!location.hash || location.hash === "#home") &&
+        !matchMedia("(prefers-reduced-motion: reduce)").matches &&
+        performance.getEntriesByType("navigation")[0]?.type !== "back_forward") {
+      document.documentElement.classList.add("intro-pending");
+      setTimeout(() => document.documentElement.classList.remove("intro-pending"), 3500);
+    }
+  </script>
+  <script src="./vendor/splitting/dist/splitting.min.js" defer></script>
+  <script src="./intro.js" defer></script>
   <script src="./script.js" type="module"></script>
 </head>
 <body>

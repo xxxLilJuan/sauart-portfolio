@@ -284,7 +284,7 @@ function setupHero(project, showreel) {
 
 function setupReel(inner, cards) {
   const header = inner.querySelector(".group-header");
-  header.prepend(element("div", "film-stock", "SAUART   ◆   REEL 01"));
+  header.prepend(element("div", "film-stock", "SAUART"));
   const strip = element("div", "film-strip");
   const track = element("div", "film-wheel");
   const bar = element("div", "film-bar");
@@ -812,14 +812,14 @@ function createMusic(context){
 function createTransitionAudio(){
   if(!window.AudioContext) return {play(){},addControl(){}};
   let audio, music, enabled=true, version=0;
-  try { enabled=localStorage.getItem("sauart-sound")!=="off"; } catch {}
   const buffers=new Map(), controls=new Set(), sources=new Set(), last=new Map();
   function refresh(){
     const on=enabled && audio?.state==="running";
     music?.enable(on);
     for(const button of controls){
-      button.textContent=on?"Sound on":enabled?"Enable sound":"Sound off";
+      button.textContent=on?"Sound on":enabled?"Start sound":"Sound off";
       button.setAttribute("aria-pressed",String(on));
+      button.title=on?"Mute sound":enabled?"Start background music and effects":"Enable sound";
     }
   }
   function unlock(){
@@ -829,7 +829,7 @@ function createTransitionAudio(){
       music=createMusic(audio);
       audio.onstatechange=refresh;
     }
-    if(audio.state!=="running") return audio.resume();
+    if(audio.state!=="running") return audio.resume().then(refresh);
     refresh();
   }
   function prime(event){
@@ -850,11 +850,12 @@ function createTransitionAudio(){
     button.type="button";
     button.ariaLabel="Background music and transition sounds";
     controls.add(button);
+    unlock()?.catch(refresh);
     parent.querySelector(".menu-toggle").before(button);
     refresh();
     button.onclick=()=>{
-      enabled=!(enabled && audio?.state==="running");
-      try { localStorage.setItem("sauart-sound",enabled?"on":"off"); } catch {}
+      // When autoplay is blocked, the first click should resume, not mute.
+      enabled=button.getAttribute("aria-pressed")!=="true";
       if(enabled) unlock()?.catch(refresh);
       else stop();
       refresh();
@@ -1109,7 +1110,13 @@ function setupLiveEntrance(grid, project) {
   live.prepend(shards.field, paper);
   const content=live.querySelector(".wrap");
   let enabled = false, pending = false, last = -1;
-  let impactAt=null, lastTick=0, drop=0, falling=false;
+  let approachAt=null, impactAt=null, lastTick=0, drop=0, falling=false;
+  let runway=1.2;
+  function setRunway(value){
+    if(value===runway)return;
+    runway=value;
+    stage.style.setProperty("--camera-runway",value);
+  }
   let impactArmed=true, fallArmed=false;
   function draw() {
     pending = false;
@@ -1117,8 +1124,19 @@ function setupLiveEntrance(grid, project) {
     const height = paper.offsetHeight;
     if (!height) return;
     const depth = (innerHeight - height - stage.getBoundingClientRect().top) / height;
-    const p = Math.min(1, Math.max(0, (depth - .08) / 2.45));
     const now=performance.now();
+    // Let the first small scroll open the iris, then finish the dolly on time.
+    const cue=.14;
+    if(depth<-.03){
+      approachAt=null;
+      setRunway(1.2);
+    }
+    if(depth>=cue && approachAt===null) approachAt=now;
+    const elapsed=approachAt===null?0:Math.min(1,(now-approachAt)/1900);
+    const p=navigatingPastWork || elapsed===1 ? 1 :
+      approachAt===null ? .09*Math.max(0,depth/cue) : .09+.6*elapsed;
+    if(approachAt!==null && elapsed<1 && !navigatingPastWork)schedule();
+    if(depth>0 && drop<1 && !navigatingPastWork && depth>runway-.22)setRunway(depth+.6);
     if (p<.69) {
       if(p<.32) impactArmed=true;
       impactAt=null;
@@ -1132,14 +1150,9 @@ function setupLiveEntrance(grid, project) {
       }
       impactAt ??= now;
       // Scrolling cues the exit. The animation clock drives the fall.
-      if(depth<2.02) falling=false;
-      if(depth>2.42) falling=true;
-      const step=Math.min(50,now-lastTick)/1080;
-      // Keep the sticky stage in view through the impact and the fall,
-      // including a single large trackpad gesture or Page Down.
-      if(depth>2.9 && drop<1 && !navigatingPastWork){
-        window.scrollBy({top:(2.9-depth)*height,behavior:"instant"});
-      }
+      if(depth<.24) falling=false;
+      if(depth>.44) falling=true;
+      const step=Math.max(0,Math.min(50,now-lastTick))/1080;
       if(navigatingPastWork) drop=1;
       else if(!falling) drop=Math.max(0,drop-step);
       else if(now-impactAt>2200) drop=Math.min(1,drop+step);
@@ -1148,6 +1161,7 @@ function setupLiveEntrance(grid, project) {
         transitionAudio.play("fall");
       }
       if(drop!==Number(falling)) schedule();
+      if(drop===1 && last<2 && !navigatingPastWork && depth<runway)setRunway(Math.max(.45,depth));
     }
     lastTick=now;
     if (p+drop === last) return;
@@ -1174,10 +1188,7 @@ function setupLiveEntrance(grid, project) {
     // Render the lens at its displayed size instead of magnifying a small bitmap layer.
     glass.style.width = diameter * zoom + "px";
     glass.style.top = "calc(50% + " + lift + "px)";
-    macro.style.opacity = phase(.25, .36);
-    rim.style.opacity = phase(.28, .37);
     wall.style.transform = "scale(" + (1 + ease * .38) + ")";
-    wall.style.opacity = 1 - ease;
     wall.hidden = p === 1;
     shards.render(p >= .69,2.12*radius, p < .69 || drop===1,drop);
     paper.lastElementChild.style.opacity = Math.max(0, 1-p*6);
@@ -1198,6 +1209,8 @@ function setupLiveEntrance(grid, project) {
       impactArmed=true;
       fallArmed=false;
       impactAt=null;
+      approachAt=null;
+      setRunway(1.2);
       drop=0;
       falling=false;
       shards.render(true,0,true);

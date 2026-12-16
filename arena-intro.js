@@ -30,11 +30,26 @@ export function arenaIntro(items,skip){
   });
   let active=false,queued=false,current=2,complete=false,position=2,target=2;
   let previousTime=0;
-  let timer,paused=false,hover=false,inView=false;
+  let timer,paused=false,inView=false;
+  // A slow, bounded camera sweep stays inside each authored orbit.
+  let sweepFrame=0,sweepTime=0;
+  function sweep(now){
+    sweepFrame=0;
+    if(!complete || !inView || paused || reducedMotion.matches || short.matches || document.hidden)return;
+    const viewer=items[current].card.querySelector('.is-ready model-viewer');
+    if(viewer && Math.abs(position-target)<.015){
+      const theta=items[current].project.modelView.theta;
+      const yaw=theta+5*Math.sin((now-sweepTime)*Math.PI*2/8200);
+      viewer.cameraOrbit=yaw+'deg '+items[current].project.modelView.phi+'deg '+items[current].project.modelView.radius+'m';
+    }
+    sweepFrame=requestAnimationFrame(sweep);
+  }
   function schedule(){
     clearTimeout(timer);
-    if(complete && inView && !paused && !hover && !short.matches && !reducedMotion.matches && !document.hidden){
-      timer=setTimeout(()=>move(1,true),6500);
+    if(complete && inView && !paused && !short.matches && !reducedMotion.matches && !document.hidden){
+      sweepTime=performance.now();
+      if(!sweepFrame)sweepFrame=requestAnimationFrame(sweep);
+      timer=setTimeout(()=>move(1,true),8200);
     }
   }
   function setPaused(value){
@@ -43,9 +58,8 @@ export function arenaIntro(items,skip){
     schedule();
   }
   pause.onclick=()=>setPaused(!paused);
-  orbit.addEventListener('pointerenter',e=>{hover=e.pointerType==='mouse';schedule();});
-  orbit.addEventListener('pointerleave',()=>{hover=false;schedule();});
   orbit.addEventListener('pointerdown',()=>{if(complete)setPaused(true);});
+  orbit.addEventListener('wheel',event=>{if(complete && (event.ctrlKey||event.shiftKey))setPaused(true);},{capture:true,passive:true});
   orbit.addEventListener('focusin',()=>setPaused(true));
   document.addEventListener('visibilitychange',schedule);
   new IntersectionObserver(([entry])=>{
@@ -76,7 +90,7 @@ export function arenaIntro(items,skip){
       target=2;
     }else if(!complete) position=target=2;
     else if(Math.abs(target-position)>.001 && !simple){
-      position+=(target-position)*(1-Math.exp(-Math.min(now-previousTime,48)/105));
+      position+=(target-position)*(1-Math.exp(-Math.min(now-previousTime,48)/245));
       queue();
     }else position=target;
     previousTime=now;

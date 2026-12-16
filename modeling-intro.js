@@ -1,6 +1,5 @@
 import {stageClock} from './stage-clock.js';
-import {blockout} from './blockout.js';
-import {element,reducedMotion} from "./media.js";
+import {element,reducedMotion,finePointer} from "./media.js";
 
 import {assembly} from "./assembly.js";
 
@@ -17,6 +16,7 @@ export function modelingIntro(heading,items,skip){
   const stage=element("div","model-stage");
   const toolbar=element("div","model-toolbar");
   const mode=element("span");
+  const render=element('span','model-render','Render  F12');
   const action=element("span");
   const canvas=element("canvas");
   const windows=element("div","model-windows");
@@ -26,14 +26,14 @@ export function modelingIntro(heading,items,skip){
   const logo=element("img");
   logo.src="./assets/software/blender.svg";
   logo.alt="Blender";
-  toolbar.append(logo,heading,mode);
+  toolbar.append(logo,heading,render,mode);
   legend.ariaHidden="true";
   footer.append(action,element("span","","Knight  /  Sword"));
   windows.append(...cards);
   stage.append(toolbar,canvas,legend,windows,footer);
   track.append(stage);
   const ctx=canvas.getContext("2d");
-  const clock=stageClock(track,stage,5250,queue,skip);
+  const clock=stageClock(track,stage,6400,queue,skip);
   let queued=false,active=false,last=-1;
   function draw(){
     queued=false;
@@ -52,19 +52,21 @@ export function modelingIntro(heading,items,skip){
     }
     if(p===last) return;
     last=p;
-    const split=smooth((p-.24)/.19), open=smooth((p-.70)/.105);
-    build.forEach(run=>run((p-.70)/.21,active));
-    windows.classList.toggle("sculpting",p<.87);
-    windows.style.setProperty("--finish",smooth((p-.85)/.09));
-    const edit=p>.1 && p<.86;
-    mode.textContent=edit?"Edit Mode":p<.1?"Object Mode":"Material Preview";
-    action.textContent=p<.1?"Scroll to model ↓":p<.18?"Ctrl R  /  Loop Cut":p<.27?"E  /  Extrude":p<.39?"P  /  Separate":p<.70?"E  /  Extrude Faces":p<.84?"Mesh Preview":p<.87?"Solid View":"Drag to orbit · Explore 3D";
+    const split=smooth((p-.19)/.145), open=smooth((p-.305)/.03);
+    build.forEach(run=>run((p-.335)/.635,active));
+    windows.classList.toggle("sculpting",p<.92);
+    windows.style.setProperty("--finish",smooth((p-.92)/.07));
+    const edit=p>.1 && p<.85;
+    mode.textContent=p<.1?"Object Mode":edit?"Edit Mode":p<.92?"Solid":"Rendered";
+    const rendering=p>=.85 && p<.95;
+    render.classList.toggle('pressed',rendering);
+    render.textContent=rendering?"Rendering "+Math.round(100*(p-.85)/.1)+"%":"Render  F12";
+    windows.style.setProperty('--exposure',String(1+1.6*smooth((p-.89)/.03)*(1-smooth((p-.92)/.055))));
+    action.textContent=p<.1?"Cube":p<.17?"Ctrl R  /  Loop Cut":p<.22?"E  /  Extrude":p<.335?"P  /  Separate":p<.63?"E  /  Extrude Faces":p<.78?"Surface detail":p<.85?"Solid View":p<.95?"F12  /  Render":finePointer.matches?"Drag to orbit · Shift + wheel to zoom":"Drag to orbit · Pinch to zoom";
     legend.textContent=p<.1?"User Perspective\n(1) Collection  |  Cube":edit?"Edit Mode  |  Cube":"";
     legend.style.opacity=1-split;
-    windows.inert=p<.9;
-    windows.style.opacity=open>0?1:0;
-    cards.forEach(card=>card.style.clipPath=open===1?"none":"inset(0 0 "+(100-open*100)+"% 0)");
-    
+    windows.inert=p<.97;
+    windows.style.opacity=open;
     if(!ctx) return;
     const ratio=Math.min(2,devicePixelRatio);
     if(canvas.width!==Math.round(w*ratio)||canvas.height!==Math.round(h*ratio)){
@@ -74,7 +76,7 @@ export function modelingIntro(heading,items,skip){
     ctx.setTransform(ratio,0,0,ratio,0,0);
     ctx.clearRect(0,0,w,h);
     const r=Math.min(w*.17,h*.185,155);
-    const turn=smooth((p-.08)/.33);
+    const turn=smooth((p-.08)/.245);
     const yaw=.71*(1-turn), pitch=.43*(1-turn);
     const orange="#ff983b";
     function path(points,color,fill,width=1,closed=true){
@@ -109,10 +111,10 @@ export function modelingIntro(heading,items,skip){
       ctx.fillStyle="#1d2024";ctx.font="bold 10px sans-serif";ctx.textAlign="center";
       ctx.fillText(letter,ax+dx,ay-dy+3);
     }
-    ctx.globalAlpha=1;
+    ctx.globalAlpha=1-open;
     const bounds=canvas.getBoundingClientRect();
-    if(p>=.805) return;
-    const extend=smooth((p-.16)/.12);
+    if(p>=.335) return;
+    const extend=smooth((p-.14)/.085);
     const cut=smooth((p-.1)/.07);
     const stacked=windows.clientWidth<cards[0].offsetWidth*1.5;
     const length=mix(r,Math.min(stacked?h*.36:w*.38,r*2.7),extend);
@@ -122,17 +124,6 @@ export function modelingIntro(heading,items,skip){
       const cx=box.left-bounds.left+box.width/2-w/2;
       const cy=h/2-box.top+bounds.top-box.height/2;
       const size=Math.min(box.width,box.height)*.91;
-      if(split===1){
-        ctx.save();
-        ctx.beginPath();
-        const cutY=cards[i].getBoundingClientRect().top-bounds.top+cards[i].offsetHeight*open;
-        ctx.rect(0,cutY,w,h);
-        ctx.clip();
-        blockout(ctx,path,dot,cx+w/2,h/2-cy,size,!i,(p-.43)/.27);
-        ctx.restore();
-        if(open>0)path([[box.left-bounds.left,cutY],[box.right-bounds.left,cutY]],orange,null,1.3,false);
-        continue;
-      }
       const half=size*mix(.065,i?.03:.07,split);
       const vertical=size*(i?.05:.065);
       const left=mix(stacked?-r:i?0:-length,cx-half,split);

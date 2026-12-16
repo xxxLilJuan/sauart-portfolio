@@ -418,11 +418,36 @@ export function modelController(project, frame, controls, status, onActivate) {
   const slot = element("div", "model-slot");
   const toggle = element("button", "media-button", "Explore 3D");
   const meshToggle = project.meshView ? element("button", "media-button", "Show mesh") : null;
+  // Keep native pinch and orbit controls. Unmodified wheel events belong
+  // to the page, including when a model loaded under a stationary pointer.
+  slot.addEventListener("wheel",event=>{
+    if(!event.shiftKey && !event.ctrlKey)event.stopPropagation();
+  },{capture:true,passive:true});
   const zoomButtons = [];
   let heightControl;
   let heightInput;
   toggle.type = "button";
   frame.querySelector(".cover").after(slot);
+  if(!project.modelView){
+    const tip=element("span","model-gesture-tip");
+    tip.hidden=true;
+    tip.setAttribute("role","status");
+    frame.append(tip);
+    let hideTip;
+    function showTip(touch){
+      tip.textContent=touch?"Drag to rotate · Pinch to zoom":"Drag to rotate · Shift + wheel to zoom";
+      tip.hidden=false;
+      clearTimeout(hideTip);
+      hideTip=setTimeout(()=>{tip.hidden=true;},3100);
+    }
+    slot.addEventListener("pointerdown",event=>{
+      if(event.isPrimary && event.button===0)showTip(event.pointerType==="touch");
+    },{capture:true,passive:true});
+    slot.addEventListener("focusin",event=>{
+      if(event.target.matches(":focus-visible"))showTip(false);
+    });
+    frame.addEventListener("modelreset",()=>{clearTimeout(hideTip);tip.hidden=true;});
+  }
   if (project.petals) {
     slot.classList.add("sakura-sky");
     const petals = element("div", "arena-petals");
@@ -558,7 +583,7 @@ export function modelController(project, frame, controls, status, onActivate) {
         }
         status.textContent = showingMesh ? "Mesh view · polygon edges." :
           project.modelView ? "Drag the model to rotate. Pull the Raise view slider down to see higher." :
-          "Drag to rotate. Scroll or pinch to zoom.";
+          "Drag to rotate. Shift + wheel or pinch to zoom.";
         status.hidden = false;
         toggle.textContent = "Show cover";
       });

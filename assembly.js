@@ -1,3 +1,4 @@
+import {extruder} from './blockout.js';
 // The bundled model-viewer keeps the Three scene on a private symbol.
 // Only animate disposable copies. A different viewer build can fall back to
 // its ordinary controls without changing the project's GLB or cached geometry.
@@ -25,12 +26,13 @@ function islandDelays(geometry,mesh){
     const first=root(idx?.[i]??i);
     for(let j=1;j<=2;j++) parent[root(idx?.[i+j]??(i+j))]=first;
   }
-  const heights=new Map();
+  const heights=new Map(), widths=new Map();
   const matrix=mesh.matrixWorld.elements;
   for(let i=0;i<a.count;i++){
     const id=root(i);
     const y=a.getY(i)*matrix[5]+matrix[13];
     heights.set(id,Math.max(heights.get(id)??-Infinity,y));
+    widths.set(id,Math.max(widths.get(id)??0,Math.abs(a.getX(i)),Math.abs(a.getZ(i))));
   }
   const name=mesh.name;
   const delays=new Float32Array(a.count);
@@ -38,7 +40,12 @@ function islandDelays(geometry,mesh){
     const id=root(i), jitter=(id*.618034%1)*.14;
     const high=heights.get(id);
     // Negative times flag a rising part, positive times a descending part.
-    delays[i]=/Grass/i.test(name)?-.001:
+    // Both boxing meshes contain fixtures along the same outer supports.
+    // Give the lamps, fasteners and steel one rigid trajectory.
+    const radius=widths.get(id);
+    delays[i]=/MetalBeams/i.test(name) ? .56:
+      /Bokso/i.test(name) ? (radius>9.5 && radius<11.5 ? .56 : radius>6 ? -.01 : -.18):
+      /Grass/i.test(name)?-.001:
       /Water/i.test(name)?-.14:
       // Crowns and trunks are separate islands. Lift each grove together.
       /Tree|Sakura/i.test(name)?-(.36+(/Sakura/i.test(name)?.1:0)+(/distant/i.test(name)?.12:0)):
@@ -75,8 +82,10 @@ function animatePart(mesh,hero,edges){
   const scale=mesh.getWorldScale(mesh.position.clone());
   const fall=(/flat/i.test(mesh.name)?100:45)/Math.max(.001,Math.abs(scale.y));
   const sign=mesh.matrixWorld.elements[5]<0?-1:1;
-  let clay,wire;
+  let clay,wire,shape,outline;
   if(hero){
+    const knight=/knight/i.test(mesh.name);
+    shape=extruder(src.array,pos,knight);
     clay=material.clone();
     clay.map=clay.normalMap=clay.metalnessMap=clay.roughnessMap=null;
     clay.color.set(0xbabdc2);
@@ -87,6 +96,7 @@ function animatePart(mesh,hero,edges){
       wire=mesh.clone(false);
       wire.geometry=new geo.constructor();
       wire.geometry.setAttribute('position',new pos.constructor(edges.vertices.slice(),3));
+      outline=extruder(edges.vertices,wire.geometry.attributes.position,knight);
       wire.geometry.setIndex(edges.triangles);
       wire.frustumCulled=false;
       wire.material=clay.clone();
@@ -104,11 +114,13 @@ function animatePart(mesh,hero,edges){
   return {
     update(p){
       if(hero){
+        shape(p);
         if(wire){
-          wire.material.opacity=.8*(1-ease((p-.76)/.12));
+          outline(p);
+          wire.material.opacity=.57*ease((p-.44)/.21)*(1-ease((p-.71)/.09));
           wire.visible=wire.material.opacity>.01;
         }
-        mesh.material=p<.94?clay:material;
+        mesh.material=p<.92?clay:material;
       }else{
         for(let i=0;i<src.count;i++){
           const t=clamp((p-Math.abs(delays[i]))/.28);
