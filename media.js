@@ -47,11 +47,11 @@ window.addEventListener("pagehide", stopPlayback);
 
 export function nativeVideo(src, title, poster) {
   const video = element("video");
+  video.preload = "none";
   video.src = src;
   video.ariaLabel = title;
   video.controls = true;
   video.playsInline = true;
-  video.preload = "metadata";
   if (poster) video.poster = poster;
 
   const player = { stop: () => video.pause() };
@@ -128,17 +128,10 @@ export function filmPalette(surface, project, settings) {
   return (video, offset = 0) => {
     readTime = () => video.currentTime + offset;
     const events = ["timeupdate", "seeked", "loadedmetadata", "pause", "ended"];
-    let frame;
-    function frameUpdate() {
-      paint();
-      frame = video.requestVideoFrameCallback(frameUpdate);
-    }
     for (const event of events) video.addEventListener(event, paint);
-    if (video.requestVideoFrameCallback) frame = video.requestVideoFrameCallback(frameUpdate);
     paint();
     return () => {
       for (const event of events) video.removeEventListener(event, paint);
-      if (frame !== undefined) video.cancelVideoFrameCallback(frame);
       readTime = () => project.coverTime ?? 0;
       paint();
     };
@@ -164,7 +157,8 @@ function saveAudio() {
 }
 
 function streamPreview(project, frame, controls) {
-  const video=nativeVideo(project.preview, project.title, project.cover);
+  // The card already owns the poster until the first decoded frame.
+  const video=nativeVideo(project.preview, project.title);
   video.controls=false;
   video.loop=video.muted=true;
   video.preload="none";
@@ -315,6 +309,15 @@ export function previewController(project, frame, controls, attachPalette) {
 }
 
 let viewerLibrary;
+// Parse the viewer on the first scroll towards the work section. A direct
+// jump or a model click still uses the same in-flight import.
+if(document.querySelector("#projects") && !navigator.connection?.saveData){
+  window.addEventListener("scroll",()=>{
+    const section=document.querySelector(".model-track");
+    if(section?.offsetHeight && section.getBoundingClientRect().top>-innerHeight)
+      loadViewer().catch(()=>{});
+  },{once:true,passive:true});
+}
 function loadViewer() {
   return viewerLibrary ??= import("./vendor/model-viewer/dist/model-viewer.min.js").catch(error => {
     viewerLibrary = undefined;
@@ -327,7 +330,7 @@ const nearbyModels = "IntersectionObserver" in window && !navigator.connection?.
       if (!entries.some(entry => entry.isIntersecting)) return;
       nearbyModels.disconnect();
       loadViewer().catch(() => {});
-    }, { rootMargin: "600px" })
+    }, { rootMargin: "145px" })
   : null;
 let webGLAvailable = false;
 
@@ -535,11 +538,16 @@ export function modelController(project, frame, controls, status, onActivate) {
     }
 
     try {
+      await loadViewer();
+      if(model!==viewer)return;
       if (!supportsWebGL()) {
         unavailable();
         return;
       }
-      await loadViewer();
+      if(preload===true && project.id==="medieval-sword"){
+        // Avoid competing with the knight's shader setup on the same frame.
+        await new Promise(resolve=>setTimeout(resolve,240));
+      }
       if (model !== viewer) return;
       model.setAttribute("alt", `Interactive model of ${project.title}`);
       model.setAttribute("camera-controls", "");

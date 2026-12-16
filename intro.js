@@ -306,7 +306,9 @@
     // Only seed the three exterior planes facing the camera. The orientation
     // stays in this octant until the front face becomes the logo diamond.
     const faces=[[1,3,7,5],[0,1,5,4],[4,5,7,6]];
-    const stars=Array.from({length:Math.min(480,Math.round(unit*.84))},(_,i)=>{
+    const compact=w<720 || navigator.hardwareConcurrency<=4;
+    const segments=compact?5:7;
+    const stars=Array.from({length:Math.min(compact?300:480,Math.round(unit*.84))},(_,i)=>{
       const xyz=[rand()*2-1,rand()*2-1,rand()*2-1];
       const axis=i%3;
       xyz[axis]=axis===1?-1:1;
@@ -410,14 +412,19 @@
       if(t<2.48){
         // Sample earlier instants along each helix for curved, tapered trails.
         c.globalCompositeOperation='lighter';c.lineCap='round';
+        // Batch strokes by brightness and distance from the head.
+        const trails=Array.from({length:segments*3},()=>new Path2D());
+        const trailScale=1-smooth((t-1.85)/.55);
         for(const s of stars){
+          if(t<s.delay)continue;
           const [tx,ty]=project(s.xyz);
           const power=(.28+.72*s.power)*(1-solid);
           const radius=(3+6*s.power)*Math.min(1,unit/500);
-          const length=s.tail*(1-smooth((t-1.85)/.55));
+          const length=s.tail*trailScale;
+          const band=s.power>.72?2:s.power>.38?1:0;
           let px,py;
-          for(let j=10;j>=0;j--){
-            const time=t-length*j/10;
+          for(let j=segments;j>=0;j--){
+            const time=t-length*j/segments;
             const lift=smooth((time-s.delay)/.99);
             const k=smooth((time-1.62-s.r*.18)/.55);
             const a=s.a+time*(7.1+s.r*1.6)+lift*3.1;
@@ -427,18 +434,22 @@
             const x=mix(center+r*Math.cos(a),tx,k);
             const sy=mix(h*1.085,peak,lift)+r*(Math.sin(a)*tilt-.16*Math.cos(a));
             const by=mix(sy,ty,k);
-            if(j<10 && by<h+12){
-              const f=1-j/10;
-              c.globalAlpha=power*f*f*.71;
-              c.strokeStyle=s.power>.72?'#ffe9b8':'#e69b45';
-              c.lineWidth=.4+f*s.power;
-              c.beginPath();c.moveTo(px,py);c.lineTo(x,by);c.stroke();
+            if(j<segments && by<h+12){
+              const path=trails[band*segments+j];
+              path.moveTo(px,py);path.lineTo(x,by);
             }
             px=x;py=by;
           }
           c.globalAlpha=power;
           c.drawImage(spark,px-radius,py-radius,radius*2,radius*2);
         }
+        trails.forEach((path,index)=>{
+          const band=Math.floor(index/segments),f=1-(index%segments)/segments;
+          c.globalAlpha=(.4+band*.25)*(1-solid)*f*f*.71;
+          c.strokeStyle=band===2?'#ffe9b8':'#e69b45';
+          c.lineWidth=.4+f*(.2+.34*band);
+          c.stroke(path);
+        });
         c.globalCompositeOperation='source-over';
       }
       for(const hit of hits){

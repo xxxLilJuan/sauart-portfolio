@@ -59,7 +59,15 @@ function setupSoftwareMarquee() {
   const copy = track.firstElementChild.cloneNode(true);
   copy.setAttribute("aria-hidden", "true");
   track.append(copy);
-  rail.classList.add("is-animated");
+  new IntersectionObserver(([entry])=>{
+    if(entry.isIntersecting){
+      for(const img of rail.querySelectorAll("img[data-src]")){
+        img.src=img.dataset.src;
+        delete img.dataset.src;
+      }
+    }
+    rail.classList.toggle("is-animated",entry.isIntersecting);
+  },{rootMargin:"350px"}).observe(rail);
   const button = $(".software-pause");
   button.hidden = false;
   button.addEventListener("click", () => {
@@ -87,6 +95,9 @@ function setupMotion() {
   let lastFrame;
   let remainder = 0;
   let lastInput;
+  // A wave can travel at most one grid cell per simulation step. Keep
+  // the rest of the full-screen buffer untouched, especially on 4K displays.
+  let left,right,top,bottom;
 
   function reset() {
     cancelAnimationFrame(frame);
@@ -100,6 +111,7 @@ function setupMotion() {
   function start() {
     columns = Math.ceil(innerWidth / cellSize);
     rows = Math.ceil(innerHeight / cellSize);
+    left=columns; right=0; top=rows; bottom=0;
     canvas.width = columns;
     canvas.height = rows;
     current = new Float32Array(columns * rows);
@@ -115,6 +127,10 @@ function setupMotion() {
     const cx = x / cellSize;
     const cy = y / cellSize;
     const radius = 3.5;
+    left=Math.min(left,Math.floor(cx-radius));
+    right=Math.max(right,Math.ceil(cx+radius));
+    top=Math.min(top,Math.floor(cy-radius));
+    bottom=Math.max(bottom,Math.ceil(cy+radius));
     for (let row = Math.max(1, Math.ceil(cy - radius)); row < Math.min(rows - 1, cy + radius); row++) {
       for (let column = Math.max(1, Math.ceil(cx - radius)); column < Math.min(columns - 1, cx + radius); column++) {
         const d = Math.hypot(column - cx, row - cy);
@@ -129,8 +145,12 @@ function setupMotion() {
   }
 
   function simulate() {
-    for (let y = 1; y < rows - 1; y++) {
-      for (let x = 1, index = y * columns + 1; x < columns - 1; x++, index++) {
+    left=Math.max(1,left-1);
+    right=Math.min(columns-2,right+1);
+    top=Math.max(1,top-1);
+    bottom=Math.min(rows-2,bottom+1);
+    for (let y = top; y <= bottom; y++) {
+      for (let x = left, index = y * columns + left; x <= right; x++, index++) {
         const neighbors = current[index - 1] + current[index + 1] + current[index - columns] + current[index + columns];
         const height = current[index];
         const damping = x < 5 || y < 5 || x > columns - 6 || y > rows - 6 ? .84 : .97;
@@ -154,8 +174,8 @@ function setupMotion() {
       }
       const rgba = pixels.data;
       const fade = Math.min(1, (settleTime - (now - lastInput)) / 310);
-      for (let y = 1; y < rows - 1; y++) {
-        for (let x = 1, i = y * columns + 1; x < columns - 1; x++, i++) {
+      for (let y = top; y <= bottom; y++) {
+        for (let x = left, i = y * columns + left; x <= right; x++, i++) {
           const slope = (current[i + 1] - current[i - 1]) * .60 + (current[i + columns] - current[i - columns]) * .80;
           const shade = slope > 0 ? 255 : 0;
           const pixel = i * 4;
@@ -163,7 +183,7 @@ function setupMotion() {
           rgba[pixel + 3] = Math.min(23, Math.abs(slope) * 73) * fade;
         }
       }
-      ctx.putImageData(pixels, 0, 0);
+      ctx.putImageData(pixels,0,0,left,top,right-left+1,bottom-top+1);
     }
     frame = requestAnimationFrame(render);
   }
@@ -304,9 +324,10 @@ function setupReel(inner, cards) {
       link.href = projectPage(project.id);
       link.ariaLabel = "Watch " + project.title;
       link.tabIndex = -1;
-      const image = coverImage(project);
-      if (shot) image.src = project.cover.replace("cover.webp", "reel-" + shot + ".webp");
-      image.loading = "lazy";
+      const image = element("img","cover");
+      image.alt="";
+      image.decoding="async";
+      image.dataset.src=shot ? project.cover.replace("cover.webp","reel-"+shot+".webp") : project.cover;
       link.append(image, element("span", "", project.title + " ↗"));
       link.dataset.preview = project.preview;
       frames.push(link);
@@ -444,16 +465,17 @@ function filmRibbon(runway, film) {
     const center = w*.5 - (1-p)**2 * (w*.5 + pitch*2.5);
     const end = Math.min(w, center + 2.5*pitch);
     // Sample one continuous strip. The advancing crest twists and narrows the stock.
-    for (let x = 0; x < end; x += 2) {
+    const slice = Math.max(2,Math.ceil(w/440));
+    for (let x = 0; x < end; x += slice) {
       const u = x/w;
       const phase = u*6.6 - p*5.2 + 1.1;
       const y = h*(.48 + bend*(.155*Math.sin(phase) + .12*(.5-u)));
       const size = pitch*.75*(1 + bend*.31*Math.cos(phase+.6));
       const sx = (2.5 + (x-center)/pitch)*640;
       const top = y-size/2;
-      ctx.drawImage(stock, sx, 0, 2.2*640/pitch, 480, x, top, 2.25, size);
+      ctx.drawImage(stock, sx, 0, (slice+.2)*640/pitch, 480, x, top, slice+.25, size);
       ctx.fillStyle = "rgba(0,0,0," + (.34*bend*(1-Math.cos(phase+.6))) + ")";
-      ctx.fillRect(x, top, 2, size);
+      ctx.fillRect(x, top, slice, size);
     }
     layer.style.opacity = Math.min(1, (1-p)*5);
   }
@@ -475,6 +497,10 @@ function filmRibbon(runway, film) {
     canvas.height = Math.round(innerHeight * scale);
     let last = performance.now();
     function advance(now) {
+      if(!ready && images.every(image=>image.naturalWidth)){
+        print();
+        ready=true;
+      }
       progress = Math.max(0, Math.min(1, progress + Math.max(0, now-last)/(show ? 1550 : -980)));
       last = now;
       reveal(progress);
@@ -515,7 +541,7 @@ function setupFilmEntrance(grid) {
     if (!entry.isIntersecting) return;
     warmup.disconnect();
     for (const image of film.querySelectorAll(".film-still img")) {
-      image.loading = "eager";
+      image.src=image.dataset.src;
       image.decode().catch(() => {});
     }
   }, {rootMargin: "650px"});
@@ -663,79 +689,6 @@ function makeLensHousing() {
   return svg;
 }
 
-// Render once when sound is enabled, outside the animation frame.
-function glassImpact(audio) {
-  const hz=audio.sampleRate;
-  const buffer=audio.createBuffer(2,Math.ceil(hz*2.35),hz);
-  const tau=Math.PI*2;
-  for(let channel=0;channel<2;channel++){
-    const samples=buffer.getChannelData(channel);
-    let low=0, mid=0, air=0;
-    const pole=f=>1-Math.exp(-tau*f/hz);
-    const a=pole(108), b=pole(390), c=pole(1150);
-    for(let i=0;i<samples.length;i++){
-      const t=i/hz;
-      const n=Math.random()*2-1;
-      low+=a*(n-low);
-      mid+=b*(n-mid);
-      air+=c*(mid-air);
-      // A shared bass transient falls from 112 to 43 Hz. The diffuse
-      // stereo tail has no sustained glass oscillators or discrete echoes.
-      const phase=tau*(43*t+4.6*(1-Math.exp(-15*t)));
-      const thud=(.205*Math.sin(phase)+.055*Math.sin(phase*2))*Math.exp(-5.4*t);
-      const fracture=(air-low)*(.47*Math.exp(-21*t)+.18*Math.exp(-9*t));
-      const bloom=low*1.12*(1-Math.exp(-9*t))*Math.exp(-2.6*t);
-      samples[i]=(thud+fracture+bloom)*(1-Math.exp(-230*t))*Math.min(1,(2.35-t)*6);
-    }
-  }
-  return buffer;
-}
-
-// Both cues share the impact's low register. Keep the bass centred and
-// move only the damped texture through the stereo field.
-function transitionResonance(audio,fall){
-  const hz=audio.sampleRate, tau=2*Math.PI;
-  const duration=fall?1.86:1.96;
-  const buffer=audio.createBuffer(2,Math.ceil(hz*duration),hz);
-  const pole=f=>1-Math.exp(-tau*f/hz);
-  const a=pole(108), b=pole(fall?480:315), c=pole(530);
-  const pulses=fall
-    ? [[.08,.54,.044],[.29,-.58,.058],[.47,-.28,.032],[.68,.37,.075]]
-    : [[.07,-.74,.043],[1.22,.44,.085]];
-  for(let channel=0;channel<2;channel++){
-    const data=buffer.getChannelData(channel);
-    const side=channel?1:-1;
-    let low=0, mid=0, velvet=0;
-    for(let i=0;i<data.length;i++){
-      const t=i/hz;
-      const n=Math.random()*2-1;
-      low+=a*(n-low);
-      mid+=b*(n-mid);
-      velvet+=c*(mid-velvet);
-      let value=0;
-      if(!fall){
-        // Soft reel flutter accelerates, coasts and settles into a low stop.
-        const u=Math.min(1,t/1.43);
-        const travel=Math.sin(Math.PI*u)**1.4;
-        const roll=.5+.5*Math.cos(tau*(7*t+4*t*t));
-        const texture=.55*low+.42*(velvet-low);
-        value=travel*texture*(.52+.48*roll**3)*(1+side*(u-.5));
-      }
-      for(const [at,pan,level] of pulses){
-        const x=t-at;
-        if(x<0) continue;
-        const phase=tau*(43*x+3.6*(1-Math.exp(-12*x)));
-        const weight=level*(1-Math.exp(-65*x))*Math.exp(-5*x);
-        value+=weight*(Math.sin(phase)+.29*Math.sin(2*phase));
-        const diffuse=low*3.6+(velvet-low)*(fall?2.45:1.5);
-        value+=level*diffuse*(1-Math.exp(-32*x))*Math.exp(-3.9*x)*(1+side*pan);
-      }
-      data[i]=value*Math.min(1,(duration-t)*6);
-    }
-  }
-  return buffer;
-}
-
 function createMusic(context){
   const gain=context.createGain();
   gain.gain.value=0;
@@ -813,9 +766,25 @@ function createTransitionAudio(){
   if(!window.AudioContext) return {play(){},addControl(){}};
   let audio, music, enabled=true, version=0;
   const buffers=new Map(), controls=new Set(), sources=new Set(), last=new Map();
+  let prepared=false;
+  function saveCue(name,samples){
+    const buffer=audio.createBuffer(2,samples[0].length,audio.sampleRate);
+    samples.forEach((plane,i)=>buffer.copyToChannel(plane,i));
+    buffers.set(name,buffer);
+  }
+  function prepareCues(){
+    if(prepared || reducedMotion.matches || !window.Worker)return;
+    prepared=true;
+    try{
+      const worker=new Worker(new URL('./sound-cues.js',import.meta.url),{type:'module'});
+      worker.onmessage=({data})=>saveCue(data.name,data.samples);
+      worker.postMessage(audio.sampleRate);
+    }catch{ /* play() has a fallback for browsers without module workers. */ }
+  }
   function refresh(){
     const on=enabled && audio?.state==="running";
     music?.enable(on);
+    if(on)prepareCues();
     for(const button of controls){
       button.textContent=on?"Sound on":enabled?"Start sound":"Sound off";
       button.setAttribute("aria-pressed",String(on));
@@ -870,7 +839,11 @@ function createTransitionAudio(){
       // Wait for the first resume, but never replay stale cues after a later click.
       if(audio?.state!=="running") await unlock();
       if(token!==version || audio.state!=="running" || performance.now()-now>320) return;
-      if(!buffers.has(name)) buffers.set(name,name==="impact"?glassImpact(audio):transitionResonance(audio,name==="fall"));
+      if(!buffers.has(name)){
+        const {synthesize}=await import('./sound-cues.js');
+        if(!buffers.has(name))saveCue(name,synthesize(name,audio.sampleRate));
+        if(token!==version || document.hidden)return;
+      }
       const source=audio.createBufferSource();
       source.buffer=buffers.get(name);
       source.connect(audio.destination);
@@ -884,7 +857,7 @@ function createTransitionAudio(){
   return {play,addControl};
 }
 
-function makeShards(project) {
+function makeShards(project,lensImage) {
   const field = element("div", "shard-field");
   field.setAttribute("role", "group");
   field.ariaLabel = "Live production clips";
@@ -920,8 +893,6 @@ function makeShards(project) {
   const particles = Array.from({length:105}, () => ({
     x:Math.random(), y:Math.random(), z:Math.random()
   }));
-  const lensImage = new Image();
-  lensImage.src = "./assets/lens-detail.webp";
   // Contiguous fractured rings, using the same sample of the lens on both sides of each cut.
   const count = 19;
   const rings = [0,.16,.49,1.8].map((r,k) => Array.from({length:count}, (_,i) => {
@@ -1086,13 +1057,11 @@ function setupLiveEntrance(grid, project) {
   const lens = element("div", "studio-lens");
   const body = element("img", "broadcast-camera");
   body.alt = "";
-  body.src = "./assets/panasonic-ag-cx370.png";
   const housing = element("div", "camera-housing");
   housing.append(body);
   const glass = element("div", "camera-optics");
   const macro = element("img", "lens-detail");
   macro.alt = "";
-  macro.src = "./assets/lens-detail.webp";
   macro.decoding = "async";
   const rim = makeLensHousing();
   glass.append(rim, macro, lens);
@@ -1106,9 +1075,22 @@ function setupLiveEntrance(grid, project) {
   paper.append(wall, camera, glass, element("span", "camera-cue", "LIVE PRODUCTION   ↓"));
   live.before(stage);
   stage.append(live);
-  const shards = makeShards(project);
+  const shards = makeShards(project,macro);
   live.prepend(shards.field, paper);
   const content=live.querySelector(".wrap");
+  let nearby=false;
+  new IntersectionObserver(([entry])=>{
+    nearby=entry.isIntersecting;
+    if(!nearby)return;
+    if(!body.hasAttribute("src")){
+      body.decoding="async";
+      body.src="./assets/panasonic-ag-cx370.png";
+      macro.src="./assets/lens-detail.webp";
+      stage.classList.add("studio-ready");
+    }
+    last=-1;
+    schedule();
+  },{rootMargin:"950px"}).observe(stage);
   let enabled = false, pending = false, last = -1;
   let approachAt=null, impactAt=null, lastTick=0, drop=0, falling=false;
   let runway=1.2;
@@ -1197,7 +1179,7 @@ function setupLiveEntrance(grid, project) {
     if (content.inert !== (drop < .94)) content.inert = drop < .94;
   }
   function schedule() {
-    if (!pending && enabled) {
+    if (!pending && enabled && nearby) {
       pending = true;
       requestAnimationFrame(draw);
     }
@@ -1227,16 +1209,26 @@ function setupLiveEntrance(grid, project) {
   return update;
 }
 
-function setupGallery(projects) {
+async function setupGallery(projects) {
   const grid = $("#projects");
+  const covers=new IntersectionObserver(entries=>{
+    for(const entry of entries){
+      if(!entry.isIntersecting)continue;
+      const image=entry.target;
+      image.src=image.dataset.src;
+      covers.unobserve(image);
+    }
+  },{rootMargin:"850px"});
   let selectedModel;
 
   function createCard(project, headingTag = "h4") {
     const card = element("article", "project");
     card.dataset.project = project.id;
     const frame = element("div", "project-frame media-frame");
-    const cover = coverImage(project);
-    cover.loading = "lazy";
+    const cover=element("img","cover");
+    cover.alt="";
+    cover.dataset.src=project.cover;
+    covers.observe(cover);
     cover.decoding = "async";
     const mediaLink = element("a", "media-link");
     mediaLink.href = projectPage(project.id);
@@ -1351,11 +1343,17 @@ function setupGallery(projects) {
     return details;
   }
 
-  const groups = workSections.flatMap(({ id, category, title, intro }) => {
+  const groups=[];
+  for(const {id,category,title,intro} of workSections){
+    if(!location.hash && document.documentElement.classList.contains("intro-running")){
+      // Let the browser paint the title between building the below-fold sections.
+      if(window.scheduler?.yield) await window.scheduler.yield();
+      else await new Promise(resolve=>setTimeout(resolve,0));
+    }
     const featured = ["medieval-knight","medieval-sword"];
     const cards = projects.filter(project => project.category === category)
       .map(project => createCard(project, id === "3d" && !featured.includes(project.id) ? "h5" : "h4"));
-    if (!cards.length) return [];
+    if (!cards.length) continue;
     const section = element("section", "ambient-stage project-group");
     section.dataset.theme = id;
     const heading = element("h3", "group-title", title);
@@ -1381,8 +1379,8 @@ function setupGallery(projects) {
     }
     section.append(inner);
     grid.append(section);
-    return [{ section, category, cards }];
-  });
+    groups.push({section,category,cards});
+  }
   const updateEntrance = setupFilmEntrance(grid);
   const updateCamera = setupLiveEntrance(grid, projects.find(item => item.id === "livestream-graphics"));
   const cards = groups.flatMap(group => group.cards);
@@ -1527,7 +1525,7 @@ try {
   const showreel = manifest.find(project => project.id === "showreel");
   if ($("#projects")) {
     setupHero(projects.find(project => project.id === "emotions-lighting"), showreel);
-    setupGallery(projects);
+    await setupGallery(projects);
   } else {
     const id = new URLSearchParams(location.search).get("id");
     const index = projects.findIndex(project => project.id === id);

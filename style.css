@@ -487,6 +487,8 @@ nav a:hover, nav a[aria-current], .socials a:hover { color: var(--ink); }
   .film-count::before { content: ""; }
 }
 .camera-paper { display: none; }
+.camera-stage:not(.studio-ready) :is(.studio-wall,.glass-piece) {background-image:none;}
+.camera-stage:not(.studio-ready) .camera-housing {mask:none;}
 .with-camera { --screen: calc(100dvh - var(--header-height) - 1px); }
 .with-camera::after { content: ""; display: block; height: calc(var(--screen) * var(--camera-runway,1.2)); }
 .shard-hint {

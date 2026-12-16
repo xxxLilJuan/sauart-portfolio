@@ -116,9 +116,9 @@ function animatePart(mesh,hero,edges){
       if(hero){
         shape(p);
         if(wire){
-          outline(p);
           wire.material.opacity=.57*ease((p-.44)/.21)*(1-ease((p-.71)/.09));
           wire.visible=wire.material.opacity>.01;
+          if(wire.visible)outline(p);
         }
         mesh.material=p<.92?clay:material;
       }else{

@@ -51,6 +51,7 @@ export function modelingIntro(heading,items,skip){
       return;
     }
     if(p===last) return;
+    const gridDone=last>=.335 && p>=.335;
     last=p;
     const split=smooth((p-.19)/.145), open=smooth((p-.305)/.03);
     build.forEach(run=>run((p-.335)/.635,active));
@@ -67,8 +68,8 @@ export function modelingIntro(heading,items,skip){
     legend.style.opacity=1-split;
     windows.inert=p<.97;
     windows.style.opacity=open;
-    if(!ctx) return;
-    const ratio=Math.min(2,devicePixelRatio);
+    if(!ctx || gridDone) return;
+    const ratio=Math.min(2,devicePixelRatio,Math.sqrt(1800000/(w*h)));
     if(canvas.width!==Math.round(w*ratio)||canvas.height!==Math.round(h*ratio)){
       canvas.width=Math.round(w*ratio);
       canvas.height=Math.round(h*ratio);
@@ -162,7 +163,7 @@ export function modelingIntro(heading,items,skip){
   function queue(){
     if(!queued){queued=true;requestAnimationFrame(draw);}
   }
-  new IntersectionObserver(([entry])=>{active=entry.isIntersecting;if(active){last=-1;queue();}},{rootMargin:'500px'}).observe(track);
+  new IntersectionObserver(([entry])=>{active=entry.isIntersecting;if(active){last=-1;queue();}},{rootMargin:'100px'}).observe(track);
   const resize=new ResizeObserver(()=>{last=-1;queue();});
   resize.observe(stage);
   resize.observe(windows);

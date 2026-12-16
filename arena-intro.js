@@ -32,10 +32,12 @@ export function arenaIntro(items,skip){
   let previousTime=0;
   let timer,paused=false,inView=false;
   // A slow, bounded camera sweep stays inside each authored orbit.
-  let sweepFrame=0,sweepTime=0;
+  let sweepFrame=0,sweepTime=0,lastSweep=0;
   function sweep(now){
     sweepFrame=0;
     if(!complete || !inView || paused || reducedMotion.matches || short.matches || document.hidden)return;
+    if(now-lastSweep<50){sweepFrame=requestAnimationFrame(sweep);return;}
+    lastSweep=now;
     const viewer=items[current].card.querySelector('.is-ready model-viewer');
     if(viewer && Math.abs(position-target)<.015){
       const theta=items[current].project.modelView.theta;
@@ -124,7 +126,7 @@ export function arenaIntro(items,skip){
       card.inert=!usable;
       select.hidden=!done||focus;
       panel.classList.toggle('building',!usable);
-      assemble(progress,!simple && active && step> -1.35);
+      assemble(progress,!simple && active && step> -.72);
     });
   }
   function queue(){
